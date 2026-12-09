@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@theme {
+  --color-court: #0C0C0C;
+  --color-panel: #161616;
+  --color-raised: #212121;
+  --color-line: #2C2C2C;
+  --color-chalk: #F2F1EE;
+  --color-muted: #8F8F8C;
+  --color-leather: #EE6A24;
+  --color-leather-dark: #D45A18;
+  --color-on-accent: #0C0C0C;
+  --color-st-present: #2BA88F;
+  --color-st-late: #C2961A;
+  --color-st-absent: #E5484D;
+  --color-st-excused: #8B8FE8;
+  --font-display: "Big Shoulders Display", "Arial Narrow", sans-serif;
+  --font-sans: "Barlow", system-ui, sans-serif;
+}
+
+/* Light mode: same names, new values. Status colours re-checked for contrast on cream. */
+:root[data-theme="light"] {
+  --color-court: #F1EBDD;
+  --color-panel: #FAF6EC;
+  --color-raised: #E8E0CE;
+  --color-line: #DBD1BC;
+  --color-chalk: #1B1813;
+  --color-muted: #6E6656;
+  --color-leather: #E2601A;
+  --color-leather-dark: #C9500F;
+  --color-st-present: #0B8C6F;
+  --color-st-late: #A67A08;
+  --color-st-absent: #D63461;
+  --color-st-excused: #5A5ED8;
+}
+
+html { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+body { @apply bg-court font-sans text-chalk antialiased; font-size: 16px; line-height: 1.5; }
+:focus-visible { outline: 2px solid var(--color-leather); outline-offset: 2px; }
+.tnum { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+@utility btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-[15px] font-semibold transition-colors disabled:opacity-40; }
+@utility btn-primary { @apply btn bg-leather text-on-accent hover:bg-leather-dark; }
+@utility btn-ghost { @apply btn border border-line text-chalk hover:bg-raised; }
+@utility btn-danger { @apply btn border border-st-absent/50 text-st-absent hover:bg-st-absent/10; }
+@utility input { @apply min-h-11 w-full rounded-md border border-line bg-court px-3 text-[15px] text-chalk placeholder:text-muted/70 focus:border-leather focus:outline-none; }
+@utility card { @apply rounded-lg border border-line bg-panel p-4; }
+@utility label { @apply mb-1.5 block text-sm font-medium text-muted; }
+@utility display { font-family: var(--font-display); @apply font-extrabold leading-none; }
+
+/* Basketball pebble grain: a fine dot field for hero panels. */
+@utility pebble {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--color-line) 75%, transparent) 0.9px, transparent 1.2px);
+  background-size: 8px 8px;
+}
