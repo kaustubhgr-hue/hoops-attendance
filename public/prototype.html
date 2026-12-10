@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Christ BYC Basketball, design prototype</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Big+Shoulders+Display:wght@700;800;900&display=swap" rel="stylesheet">
+<script>
+  // Pick the theme before first paint so the page never flashes the wrong colours.
+  try { const t = localStorage.getItem('proto-theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}
+</script>
+<style>
+/* ---------- Tokens ---------- */
+:root, :root[data-theme="dark"] {
+  --bg: #080808;
+  --s1: #131211;
+  --s2: #1D1B19;
+  --line: #2B2825;
+  --text: #F3F0E8;
+  --muted: #918B82;
+  --ball: #F26B1D;
+  --ball-press: #D95A12;
+  --on-ball: #0B0907;
+  --court: rgba(243, 240, 232, .11);
+  --present: #2BA88F; --late: #C2961A; --absent: #E5484D; --excused: #8B8FE8;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #F1EBDD;
+  --s1: #FAF6EC;
+  --s2: #E9E1CF;
+  --line: #D9CEB8;
+  --text: #1B1813;
+  --muted: #6B6353;
+  --ball: #E2601A;
+  --ball-press: #C9500F;
+  --on-ball: #120F0B;
+  --court: rgba(27, 24, 19, .13);
+  --present: #0B8C6F; --late: #A67A08; --absent: #D63461; --excused: #5A5ED8;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--text);
+  font: 400 16px/1.5 Barlow, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ball); outline-offset: 2px; border-radius: 6px; }
+.d { font-family: 'Big Shoulders Display', 'Arial Narrow', Impact, sans-serif; font-weight: 800; line-height: .9; letter-spacing: .01em; }
+.n { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- Prototype chrome (not part of the design) ---------- */
+.proto {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 6px 12px; font-size: 13px; color: var(--muted);
+  border-bottom: 1px dashed var(--line); background: var(--bg);
+}
+.proto strong { color: var(--text); font-weight: 600; }
+.proto .seg button { min-height: 28px; padding: 0 10px; font-size: 13px; }
+
+/* ---------- Shared controls ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--line);
+  background: transparent; font-weight: 600; font-size: 15px; white-space: nowrap;
+  transition: background .15s, transform .1s;
+}
+.btn:hover { background: var(--s2); }
+.btn:active { transform: scale(.98); }
+.btn.primary { background: var(--ball); border-color: var(--ball); color: var(--on-ball); }
+.btn.primary:hover { background: var(--ball-press); border-color: var(--ball-press); }
+.btn.sm { min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: 8px; }
+.btn.icon { padding: 0; width: 40px; min-height: 40px; }
+.seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--s2); }
+.seg button {
+  min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent;
+  font-size: 14px; font-weight: 600; color: var(--muted);
+}
+.seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.field { display: grid; gap: 6px; }
+.field .seg { justify-self: start; }
+.field label, .field .lab { font-size: 14px; font-weight: 500; color: var(--muted); }
+.input {
+  min-height: 46px; width: 100%; padding: 0 14px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--bg);
+}
+.input:focus { outline: none; border-color: var(--ball); }
+svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ---------- Shell ---------- */
+.shell { min-height: 100vh; }
+.side { display: none; }
+.top {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 8px;
+  height: 56px; padding: 0 12px 0 16px; background: var(--bg); border-bottom: 1px solid var(--line);
+}
+.wm { font-size: 22px; white-space: nowrap; }
+.wm b { color: var(--ball); font-weight: inherit; }
+.top .grow { flex: 1; }
+.ghost-ico { display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: var(--muted); border-radius: 10px; }
+.ghost-ico:hover { color: var(--text); }
+main { display: block; width: 100%; padding: 20px 16px 112px; max-width: 1180px; margin: 0 auto; }
+.tabs {
+  position: fixed; inset: auto 0 0 0; z-index: 20; display: grid;
+  background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom);
+}
+.tabs button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  height: 64px; border: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 600;
+}
+.tabs button[aria-current="page"] { color: var(--ball); }
+@media (min-width: 1024px) {
+  .shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); }
+  .top, .tabs { display: none; }
+  .side {
+    display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
+    padding: 26px 14px 18px; border-right: 1px solid var(--line);
+  }
+  .side .wm { font-size: 30px; line-height: .85; white-space: normal; padding: 0 10px; }
+  .side .role { margin: 14px 10px 26px; font-size: 13px; color: var(--muted); }
+  .side nav { display: grid; gap: 2px; }
+  .side nav button {
+    display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px;
+    border: 0; border-radius: 10px; background: none; color: var(--muted); font-weight: 600; font-size: 15px; text-align: left;
+  }
+  .side nav button:hover { color: var(--text); background: var(--s1); }
+  .side nav button[aria-current="page"] { color: var(--text); background: var(--s2); }
+  .side nav button[aria-current="page"] svg { color: var(--ball); }
+  .side .foot { margin-top: auto; display: grid; gap: 2px; }
+  .side .foot button { display: flex; align-items: center; gap: 12px; height: 42px; padding: 0 12px; border: 0; background: none; color: var(--muted); border-radius: 10px; font-size: 14px; font-weight: 500; text-align: left; }
+  .side .foot button:hover { color: var(--text); }
+  main { padding: 34px 40px 64px; }
+}
+
+/* ---------- Page heading ---------- */
+.ph { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 16px; margin-bottom: 22px; }
+.ph h1 { margin: 0; font-size: 46px; }
+.ph p { margin: 6px 0 0; color: var(--muted); }
+.ph .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+h2.sh { margin: 0; font-size: 18px; font-weight: 600; }
+.sec { margin-top: 40px; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.sec-head p { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+.rule { border-top: 1px solid var(--line); }
+
+/* ---------- Home hero: the three-point arc ---------- */
+.hero { display: grid; gap: 8px 40px; align-items: center; }
+.gauge { position: relative; max-width: 460px; width: 100%; margin: 0 auto; }
+.gauge svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gauge .cap { text-align: center; margin-top: 6px; color: var(--muted); }
+.court { fill: none; stroke: var(--court); stroke-width: 2; }
+.arc-track { fill: none; stroke: var(--line); stroke-width: 14; stroke-linecap: round; }
+.arc-fill { fill: none; stroke: var(--ball); stroke-width: 14; stroke-linecap: round; }
+.arc-fill.anim { animation: draw 1.1s cubic-bezier(.2, .7, .2, 1) both .15s; }
+@keyframes draw { from { stroke-dashoffset: var(--len); } }
+.tick { stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
+.big-n { fill: var(--text); font-size: 118px; text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 14px; stroke-linejoin: round; }
+.big-n tspan.pc { font-size: 52px; fill: var(--muted); }
+.tick-lab { fill: var(--muted); font: 600 14px Barlow, sans-serif; }
+.hero-side h2 { font-size: 30px; line-height: 1.15; margin: 4px 0 8px; font-weight: 600; letter-spacing: -.01em; }
+.hero-side .date { color: var(--muted); font-size: 15px; }
+.figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 22px 0 24px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.figs > div { padding: 14px 0 12px 16px; }
+.figs > div + div { border-left: 1px solid var(--line); }
+.figs > div:first-child { padding-left: 0; }
+.figs .d { font-size: 44px; }
+.figs span { display: block; font-size: 14px; color: var(--muted); margin-top: 4px; }
+.warn { color: var(--absent); }
+.hero-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (min-width: 880px) { .hero { grid-template-columns: minmax(0, 460px) minmax(0, 1fr); } }
+
+/* ---------- Week strip ---------- */
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.day {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  min-height: 112px; padding: 10px; border-radius: 12px; background: var(--s1); border: 1px solid transparent; text-align: left;
+}
+.day.rest { background: transparent; border: 1px dashed var(--line); }
+.day.today { border-color: var(--ball); }
+.day .dn { font-size: 13px; color: var(--muted); font-weight: 600; }
+.day .dn b { display: block; color: var(--text); font-size: 20px; }
+.day .dv { font-size: 30px; }
+.day .dt { font-size: 12px; color: var(--muted); }
+.day .dt.m { color: var(--ball); font-weight: 600; }
+.meter { display: block; position: relative; height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.meter i { display: block; position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--text); }
+.meter.m i { background: var(--ball); }
+@media (max-width: 560px) {
+  .day { min-height: 92px; padding: 8px 6px; }
+  .day .dv { font-size: 22px; }
+  .day .dt { display: none; }
+}
+
+/* ---------- Two-column body ---------- */
+.cols { display: grid; gap: 40px; }
+@media (min-width: 1080px) { .cols { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; }
+.bar { fill: var(--text); }
+.bar.m { fill: var(--ball); }
+.bar:hover, .bar.hot { opacity: .75; }
+.grid-l { stroke: var(--line); stroke-width: 1; }
+.target-l { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 5 5; }
+.ax { fill: var(--muted); font: 500 14px Barlow, sans-serif; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+/* People lists */
+.plist { list-style: none; margin: 0; padding: 0; }
+.plist li { border-bottom: 1px solid var(--line); }
+.plist li:first-child { border-top: 1px solid var(--line); }
+.prow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 4px; border: 0; background: none; text-align: left; }
+.prow:hover { background: var(--s1); }
+.prow .nm { flex: 1; min-width: 0; }
+.prow .nm b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prow .nm small { color: var(--muted); font-size: 13px; }
+.prow .v { font-size: 30px; }
+.tgt { display: block; position: relative; height: 6px; border-radius: 99px; background: var(--line); margin-top: 6px; }
+.tgt i { display: block; position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: var(--absent); }
+.tgt em { position: absolute; top: -4px; width: 2px; height: 14px; background: var(--text); border-radius: 2px; }
+
+/* Jersey mark */
+.jn { display: grid; place-items: center; flex: none; width: 40px; height: 44px; }
+.jn svg { width: 100%; height: 100%; }
+.jsh { fill: var(--s2); stroke: var(--line); stroke-width: 1.5; }
+.jnum { fill: var(--text); font-family: 'Big Shoulders Display', 'Arial Narrow', sans-serif; font-weight: 800; text-anchor: middle; }
+
+/* Streak board */
+.streaks { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.sb { padding: 14px; border-radius: 12px; background: var(--s1); border: 0; text-align: left; }
+.sb:hover { background: var(--s2); }
+.sb .d { font-size: 54px; }
+.sb .d small { font-size: 20px; color: var(--muted); margin-left: 4px; }
+.sb b { display: block; font-weight: 600; margin-top: 8px; }
+.sb span { font-size: 13px; color: var(--muted); }
+
+/* ---------- Status ticks (shape backs up colour) ---------- */
+.ticks { display: flex; align-items: flex-end; gap: 3px; height: 20px; }
+.tk { width: 6px; border-radius: 2px; height: 100%; flex: none; }
+.tk.present { background: var(--present); }
+.tk.late { background: var(--late); height: 55%; }
+.tk.absent { background: var(--absent); }
+.tk.excused { border: 1.5px solid var(--excused); }
+.key { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--muted); }
+.key span { display: inline-flex; align-items: flex-end; gap: 6px; }
+.key .ticks { height: 14px; }
+
+/* ---------- Mark attendance ---------- */
+.mark-ctl { display: grid; gap: 14px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+@media (min-width: 720px) { .mark-ctl { grid-template-columns: auto auto minmax(0, 1fr); align-items: end; } }
+.mark-help { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0 14px; color: var(--muted); font-size: 15px; }
+.jgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.jt {
+  display: grid; justify-items: center; gap: 4px; padding: 12px 4px 10px; border-radius: 14px;
+  border: 1px solid var(--line); background: var(--s1); text-align: center;
+  transition: transform .12s, background .15s;
+}
+.jt:hover { background: var(--s2); }
+.jt:active { transform: scale(.95); }
+.jt svg { width: 58px; height: 64px; }
+.jt .shape { stroke-width: 2.5; transition: fill .15s, stroke .15s; }
+.jt .num { font-size: 26px; transition: fill .15s; }
+.jt .who { font-weight: 600; font-size: 14px; line-height: 1.2; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jt .st { font-size: 12px; font-weight: 600; color: var(--muted); }
+.jt.present .shape { fill: var(--present); stroke: var(--present); }
+.jt.late .shape { fill: var(--late); stroke: var(--late); }
+.jt.absent .shape { fill: var(--absent); stroke: var(--absent); }
+.jt.excused .shape { fill: none; stroke: var(--excused); stroke-dasharray: 5 4; }
+.jt .num { fill: var(--on-ball); }
+.jt.excused .num { fill: var(--excused); }
+.jt.absent { background: transparent; }
+.savebar {
+  position: fixed; inset: auto 0 64px 0; z-index: 15; border-top: 1px solid var(--line); background: var(--bg);
+}
+.savebar > div { max-width: 1180px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; }
+.counts { display: flex; gap: 14px; font-size: 14px; color: var(--muted); }
+.counts b { color: var(--text); font-size: 18px; }
+.counts span { display: inline-flex; align-items: flex-end; gap: 6px; }
+.counts .ticks { height: 16px; }
+@media (max-width: 600px) { .counts .w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .savebar > div { flex-wrap: nowrap; } .savebar .btn { padding: 0 14px; } }
+.savebar .btn { margin-left: auto; }
+@media (min-width: 1024px) { .savebar { left: 236px; bottom: 0; } .savebar > div { padding: 12px 40px; } }
+
+/* ---------- Roster cards ---------- */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.pc {
+  position: relative; overflow: hidden; display: grid; gap: 14px; padding: 18px; min-height: 196px;
+  border-radius: 16px; border: 1px solid var(--line); background: var(--s1); text-align: left;
+  transition: border-color .15s, transform .15s;
+}
+.pc:hover { border-color: var(--muted); }
+.pc .wmk {
+  position: absolute; right: -6px; top: -14px; font-size: 150px; color: transparent;
+  -webkit-text-stroke: 1.5px var(--court); pointer-events: none;
+}
+.pc .top-l { position: relative; }
+.pc .top-l b { display: block; font-size: 19px; font-weight: 600; }
+.pc .top-l span { font-size: 14px; color: var(--muted); }
+.pc .row { position: relative; display: flex; align-items: end; justify-content: space-between; gap: 12px; }
+.pc .pct { font-size: 56px; }
+.pc .pct small { font-size: 24px; color: var(--muted); }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
+.pill.low { color: var(--absent); border-color: color-mix(in srgb, var(--absent) 45%, transparent); }
+.pill.hot { color: var(--ball); border-color: color-mix(in srgb, var(--ball) 45%, transparent); }
+
+/* ---------- Player card (sheet and Me page) ---------- */
+.scrim { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, .55); animation: fade .2s both; }
+.sheet {
+  position: fixed; z-index: 41; inset: auto 0 0 0; max-height: 92vh; overflow: auto;
+  background: var(--bg); border-top: 1px solid var(--line); border-radius: 20px 20px 0 0;
+  padding: 10px 18px 32px; animation: up .28s cubic-bezier(.2, .8, .2, 1) both;
+}
+.sheet .grab { width: 44px; height: 5px; border-radius: 9px; background: var(--line); margin: 0 auto 8px; }
+@media (min-width: 900px) {
+  .sheet { inset: 0 0 0 auto; width: 560px; max-height: none; border-radius: 0; border-top: 0; border-left: 1px solid var(--line); padding: 22px 28px 40px; animation-name: side; }
+  .sheet .grab { display: none; }
+}
+@keyframes up { from { transform: translateY(40px); opacity: 0; } }
+@keyframes side { from { transform: translateX(40px); opacity: 0; } }
+@keyframes fade { from { opacity: 0; } }
+.close { position: absolute; right: 14px; top: 14px; }
+
+.pcard { container-type: inline-size; position: relative; overflow: hidden; padding: 22px; border-radius: 18px; background: var(--s1); border: 1px solid var(--line); }
+.pcard .wmk {
+  position: absolute; right: -10px; bottom: -40px; font-size: 260px; color: transparent;
+  -webkit-text-stroke: 2px var(--court); pointer-events: none;
+}
+.pcard .who { position: relative; display: flex; align-items: center; gap: 14px; }
+.pcard .who h2 { margin: 0; font-size: 40px; }
+.pcard .who p { margin: 4px 0 0; color: var(--muted); }
+.pcard .main { position: relative; display: grid; gap: 18px; margin-top: 22px; }
+@container (min-width: 700px) { .pcard .main { grid-template-columns: auto minmax(0, 1fr); align-items: end; } }
+.pcard .pct { font-size: 118px; }
+.pcard .pct small { font-size: 48px; color: var(--muted); }
+.pcard .verdict { font-weight: 600; margin-top: 8px; }
+.pcard .verdict.ok { color: var(--present); }
+.pcard .verdict.low { color: var(--absent); }
+.split { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.split > div { padding: 12px 0 0 14px; }
+.split > div:first-child { padding-left: 0; }
+.split > div + div { border-left: 1px solid var(--line); }
+.split .d { font-size: 34px; }
+.split span { display: block; font-size: 13px; color: var(--muted); margin-top: 4px; }
+.streak-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px 28px; align-items: center; }
+.streak-row .d { font-size: 64px; }
+.streak-row span { display: block; font-size: 14px; color: var(--muted); }
+@media (max-width: 560px) { .streak-row { grid-template-columns: auto auto; } .streak-row .badges { grid-column: 1 / -1; } }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--ball) 50%, transparent); font-size: 14px; font-weight: 600; }
+.badge svg { color: var(--ball); width: 18px; height: 18px; }
+.log { list-style: none; margin: 0; padding: 0; }
+.log li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.log li .grow { flex: 1; min-width: 0; }
+.log small { display: block; color: var(--muted); font-size: 13px; }
+.log .tk { height: 20px; }
+.log .tk.late { height: 11px; }
+
+/* ---------- Calendar ---------- */
+.calwrap { display: grid; gap: 24px; }
+@media (min-width: 1080px) { .calwrap { grid-template-columns: minmax(0, 1fr) 340px; } }
+.calhead { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.calhead h2 { margin: 0 auto 0 0; font-size: 34px; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal .wd { font-size: 12px; color: var(--muted); text-align: center; padding-bottom: 4px; font-weight: 600; }
+.cd {
+  aspect-ratio: 1 / 1; min-height: 44px; display: flex; flex-direction: column; justify-content: space-between;
+  padding: 6px; border-radius: 10px; border: 1px solid transparent; background: none; text-align: left;
+}
+.cd.has { background: var(--s1); }
+.cd:hover { border-color: var(--line); }
+.cd[aria-pressed="true"] { border-color: var(--text); background: var(--s2); }
+.cd .dnum { font-size: 14px; font-weight: 600; color: var(--muted); }
+.cd.has .dnum { color: var(--text); }
+.cd.today .dnum { color: var(--ball); }
+.cd .bars { display: grid; gap: 3px; }
+@media (min-width: 720px) { .cd { aspect-ratio: 5 / 4; padding: 8px; } }
+.daypanel { padding: 18px; border-radius: 16px; border: 1px solid var(--line); align-self: start; }
+.daypanel h3 { margin: 0; font-size: 18px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chip { padding: 3px 10px; border-radius: 8px; font-size: 14px; border: 1px solid var(--line); }
+.grp { margin-top: 14px; }
+.grp dt { display: flex; align-items: flex-end; gap: 8px; font-size: 13px; color: var(--muted); font-weight: 600; }
+.grp dt .ticks { height: 14px; }
+.grp dd { margin: 0; }
+
+/* ---------- Report table ---------- */
+.tbl-wrap { overflow-x: auto; border-top: 1px solid var(--line); }
+table.rep { width: 100%; border-collapse: collapse; font-size: 15px; }
+table.rep th { text-align: left; font-size: 13px; font-weight: 600; color: var(--muted); padding: 10px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.rep td { padding: 10px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.rep .c { text-align: center; }
+table.rep .r { text-align: right; }
+table.rep td .ticks { justify-content: center; }
+.weeknav { display: flex; align-items: center; gap: 6px; }
+.weeknav b { min-width: 160px; text-align: center; font-weight: 600; }
+
+/* ---------- Login ---------- */
+.login { min-height: calc(100vh - 41px); display: grid; }
+.login .art { position: relative; overflow: hidden; padding: 28px 22px 10px; border-bottom: 1px solid var(--line); }
+.login .art svg { position: absolute; inset: auto -40px -60px auto; width: 520px; max-width: none; opacity: 1; }
+.login .art h1 { position: relative; margin: 0; font-size: clamp(64px, 17vw, 150px); line-height: .82; }
+.login .art h1 b { color: var(--ball); font-weight: inherit; display: block; }
+.login .art p { position: relative; max-width: 30ch; color: var(--muted); font-size: 17px; margin: 18px 0 0; }
+.login .form { display: grid; align-content: center; padding: 28px 22px 48px; }
+.login form { display: grid; gap: 16px; max-width: 400px; width: 100%; margin: 0 auto; }
+.login form h2 { margin: 0; font-size: 26px; font-weight: 600; }
+@media (min-width: 960px) {
+  .login { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  .login .art { border-bottom: 0; border-right: 1px solid var(--line); padding: 48px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .login .art svg { inset: -40px -120px auto auto; width: 760px; }
+  .login .form { padding: 48px; }
+}
+
+/* ---------- Tooltip, toast ---------- */
+.tip {
+  position: fixed; z-index: 60; pointer-events: none; padding: 8px 10px; border-radius: 8px;
+  background: var(--text); color: var(--bg); font-size: 13px; line-height: 1.35; max-width: 220px;
+}
+.tip b { font-weight: 700; }
+.toast {
+  position: fixed; z-index: 70; left: 50%; bottom: 150px; transform: translate(-50%, 12px); opacity: 0;
+  padding: 12px 16px; border-radius: 12px; background: var(--text); color: var(--bg); font-weight: 600; font-size: 15px;
+  transition: opacity .2s, transform .2s; pointer-events: none; max-width: calc(100vw - 32px); text-align: center;
+}
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+@media (min-width: 1024px) { .toast { bottom: 36px; } }
+</style>
+</head>
+<body>
+<div class="proto" role="region" aria-label="Prototype controls">
+  <strong>Design prototype</strong><span>Sample data. Nothing here is saved.</span>
+  <span class="seg" id="proto-view">
+    <button data-act="proto" data-v="admin">Admin</button>
+    <button data-act="proto" data-v="player">Player</button>
+    <button data-act="proto" data-v="login">Login</button>
+  </span>
+</div>
+<div id="app"></div>
+<div id="tip" class="tip" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   Sample data (made up). Same rules as the real app:
+   present and late count as attended, excused is left out.
+   ========================================================= */
+const pad = (n) => String(n).padStart(2, '0');
+const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = (s) => new Date(s + 'T00:00:00');
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };
+const TODAY = iso(new Date());
+const weekStart = (s) => { const d = parse(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); };
+const fmt = (s, o) => parse(s).toLocaleDateString('en-IN', o);
+const dayShort = (s) => fmt(s, { weekday: 'short' });
+const dShort = (s) => fmt(s, { weekday: 'short', day: 'numeric', month: 'short' });
+const dLong = (s) => fmt(s, { weekday: 'long', day: 'numeric', month: 'long' });
+
+let seed = 11;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+const PLAYERS = [
+  ['Aarav Menon', 4, 'Point guard', .95, 40], ['Rohan Pillai', 7, 'Shooting guard', .86, 38],
+  ['Kabir Shetty', 13, 'Power forward', .6, 30], ['Nikhil Rao', 21, 'Centre', .9, 45],
+  ['Arjun Das', 23, 'Shooting guard', .58, 28], ['Dev Kulkarni', 5, 'Point guard', .97, 50],
+  ['Samuel Joseph', 9, 'Small forward', .88, 41], ['Ishaan Nair', 15, 'Power forward', 'up', 33],
+  ['Tenzin Dorje', 32, 'Centre', .92, 47], ['Karthik Iyer', 10, 'Small forward', .8, 44],
+  ['Rahul Varghese', 3, 'Point guard', .74, 39], ['Aditya Bhat', 33, 'Forward', .9, 48],
+].map(([name, num, pos, rel, pa], i) => ({ id: 'p' + i, name, num, pos, rel, pa, pt: 62 }));
+
+const OPP = ['St. Joseph’s', 'Kristu Jayanti', 'Jain University', 'Mount Carmel'];
+const SESSIONS = [];
+{
+  let k = 0;
+  for (let d = addDays(TODAY, -56); d < TODAY; d = addDays(d, 1)) {
+    const dow = parse(d).getDay();
+    if (dow === 1 || dow === 3 || dow === 5) SESSIONS.push({ id: 's' + k++, date: d, type: 'practice', notes: '' });
+    if (dow === 6 && Math.floor((parse(d) - parse(addDays(TODAY, -56))) / 6048e5) % 2 === 0)
+      SESSIONS.push({ id: 's' + k++, date: d, type: 'match', notes: 'vs ' + OPP[k % OPP.length] });
+  }
+}
+const ATT = new Map(); // `${sessionId}|${playerId}` -> status
+SESSIONS.forEach((s, si) => PLAYERS.forEach((p) => {
+  const rel = p.rel === 'up' ? .35 + .6 * (si / SESSIONS.length) : p.rel;
+  const r = rnd();
+  const st = r < rel ? (rnd() < .09 ? 'late' : 'present') : (rnd() < .3 ? 'excused' : 'absent');
+  ATT.set(s.id + '|' + p.id, st);
+}));
+const TARGET = 75;
+const ME = 'p6'; // the player view shows Samuel Joseph
+
+/* ---------- Numbers ---------- */
+const LABEL = { present: 'Present', late: 'Late', absent: 'Absent', excused: 'Excused' };
+const ORDER = ['present', 'late', 'absent', 'excused'];
+const chrono = () => [...SESSIONS].sort((a, b) => a.date.localeCompare(b.date) || a.type.localeCompare(b.type));
+const pct = (a, t) => (t ? Math.round((a / t) * 100) : null);
+const came = (st) => st === 'present' || st === 'late';
+
+function stats(p) {
+  const prac = { a: 0, t: 0 }, match = { a: 0, t: 0 }, tally = { present: 0, late: 0, absent: 0, excused: 0 };
+  for (const s of SESSIONS) {
+    const st = ATT.get(s.id + '|' + p.id); if (!st) continue;
+    tally[st]++; if (st === 'excused') continue;
+    const b = s.type === 'match' ? match : prac; b.t++; if (st !== 'absent') b.a++;
+  }
+  const oa = p.pa + prac.a + match.a, ot = p.pt + prac.t + match.t;
+  return { prac, match, tally, oa, ot, overall: pct(oa, ot), practice: pct(prac.a, prac.t), matchPct: pct(match.a, match.t) };
+}
+function history(p) {
+  return chrono().map((s) => ({ s, st: ATT.get(s.id + '|' + p.id) })).filter((x) => x.st);
+}
+function streaks(p) {
+  let run = 0, best = 0;
+  for (const { st } of history(p)) { if (st === 'excused') continue; if (st === 'absent') run = 0; else best = Math.max(best, ++run); }
+  return { current: run, best };
+}
+function progress(p) {
+  let a = p.pa, t = p.pt; const out = [];
+  for (const { s, st } of history(p)) { if (st !== 'excused') { t++; if (st !== 'absent') a++; } out.push({ s, st, v: pct(a, t) }); }
+  return out;
+}
+function turnout(s) {
+  let a = 0, t = 0; const by = { present: [], late: [], absent: [], excused: [] };
+  for (const p of PLAYERS) { const st = ATT.get(s.id + '|' + p.id); if (!st) continue; by[st].push(p); if (st !== 'excused') { t++; if (st !== 'absent') a++; } }
+  return { a, t, v: pct(a, t), by };
+}
+function needed(st) {
+  if (st.overall === null || st.overall >= TARGET) return 0;
+  let a = st.oa, t = st.ot, n = 0; while ((a / t) * 100 < TARGET && n < 200) { a++; t++; n++; } return n;
+}
+function improvedId() {
+  let best = null, gain = 9;
+  for (const p of PLAYERS) {
+    const h = history(p).filter((x) => x.st !== 'excused'); if (h.length < 12) continue;
+    const r = (xs) => xs.filter((x) => came(x.st)).length / xs.length;
+    const g = (r(h.slice(-8)) - r(h.slice(0, -8))) * 100; if (g > gain) { gain = g; best = p.id; }
+  }
+  return best;
+}
+function badges(p) {
+  const out = [], { best } = streaks(p), h = history(p);
+  if (best >= 10) out.push(['chain', `${best} in a row`]); else if (best >= 5) out.push(['chain', `${best} in a row`]);
+  const months = {};
+  for (const x of h) (months[x.s.date.slice(0, 7)] ??= []).push(x.st);
+  for (const [m, sts] of Object.entries(months)) {
+    const c = sts.filter((s) => s !== 'excused');
+    if (c.length >= 4 && c.every(came)) out.push(['star', 'Perfect ' + parse(m + '-01').toLocaleDateString('en-IN', { month: 'long' })]);
+  }
+  const att = h.filter((x) => came(x.st));
+  if (att.length >= 10 && !att.some((x) => x.st === 'late')) out.push(['clock', 'Never late']);
+  if (h.filter((x) => x.s.type === 'match' && came(x.st)).length >= 3) out.push(['whistle', 'Match-day regular']);
+  if (improvedId() === p.id) out.push(['arrow', 'Most improved']);
+  return out;
+}
+const teamAvg = () => { const v = PLAYERS.map((p) => stats(p).overall).filter((x) => x !== null); return Math.round(v.reduce((a, b) => a + b, 0) / v.length); };
+const weekTurnout = (from) => {
+  let a = 0, t = 0; for (const s of SESSIONS) if (s.date >= from && s.date <= addDays(from, 6)) { const r = turnout(s); a += r.a; t += r.t; }
+  return pct(a, t);
+};
+
+/* ---------- Icons ---------- */
+const P = {
+  home: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z', mark: 'M5 4h14v16H5zM9 9l2 2 4-4M9 15h6',
+  roster: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14c2 .8 3 3 3 6',
+  cal: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5', report: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',
+  me: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.4 3.6-8 8-8s8 3.6 8 8', team: 'M3 20V9l9-5 9 5v11M8 20v-6h8v6',
+  out: 'M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10', sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+  moon: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z', left: 'M15 6l-6 6 6 6', right: 'M9 6l6 6-6 6', x: 'M6 6l12 12M18 6 6 18',
+  chain: 'M9 15l6-6M10.5 6.5l1.5-1.5a4 4 0 0 1 5.7 5.7L16.2 12M13.5 17.5 12 19a4 4 0 0 1-5.7-5.7L7.8 12',
+  star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
+  whistle: 'M14 9h7v4h-5a5 5 0 1 1-5-5h3zM8 13h.01', arrow: 'M4 17l6-6 4 4 6-7M15 8h5v5', plus: 'M12 5v14M5 12h14', down: 'M12 4v12M7 11l5 5 5-5M5 20h14',
+};
+const ico = (n, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const JERSEY = 'M16 4 L24 4 Q32 15 40 4 L48 4 Q50 18 58 22 L58 66 Q58 70 54 70 L10 70 Q6 70 6 66 L6 22 Q14 18 16 4 Z';
+const jersey = (n, size = 40) => `<span class="jn" style="width:${size}px;height:${size * 1.1}px"><svg viewBox="0 0 64 72" aria-hidden="true"><path class="jsh" d="${JERSEY}"/><text class="jnum" x="32" y="52" font-size="${String(n).length > 1 ? 26 : 30}">${n}</text></svg></span>`;
+const ticks = (items) => `<span class="ticks">${items.map((x) => `<i class="tk ${x.st}" data-tip="${dShort(x.s.date)}, ${x.s.type}: <b>${LABEL[x.st]}</b>"></i>`).join('')}</span>`;
+const firstName = (p) => p.name.split(' ')[0];
+
+/* =========================================================
+   State and rendering
+   ========================================================= */
+const S = {
+  view: 'admin', screen: 'home', sheet: null,
+  sort: 'att', calMonth: null, calDay: null, calView: 'cal', week: null,
+  markDate: TODAY, markType: 'practice', marks: null, markNotes: '',
+  loginRole: 'player',
+};
+const app = document.getElementById('app');
+const NAV = {
+  admin: [['home', 'Home', 'home'], ['mark', 'Mark', 'mark'], ['roster', 'Roster', 'roster'], ['sessions', 'Sessions', 'cal'], ['reports', 'Reports', 'report']],
+  player: [['me', 'Me', 'me'], ['team', 'Team', 'team'], ['sessions', 'Calendar', 'cal']],
+};
+const isDark = () => document.documentElement.dataset.theme !== 'light';
+
+function render() {
+  document.querySelectorAll('#proto-view button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === S.view)));
+  hideTip();
+  if (S.view === 'login') { app.innerHTML = login(); return; }
+  const nav = NAV[S.view];
+  const body = { home, mark, roster, sessions, reports, me, team }[S.screen]();
+  app.innerHTML = `
+  <div class="shell">
+    <aside class="side">
+      <div class="wm d">CHRIST BYC <b>BASKETBALL</b></div>
+      <div class="role">${S.view === 'admin' ? 'Signed in as coach' : 'Signed in as ' + byId(ME).name}</div>
+      <nav aria-label="Main">${nav.map(([k, l, i]) => `<button data-act="go" data-v="${k}" ${S.screen === k ? 'aria-current="page"' : ''}>${ico(i)}${l === 'Mark' ? 'Mark attendance' : l}</button>`).join('')}</nav>
+      <div class="foot">
+        <button data-act="theme">${ico(isDark() ? 'sun' : 'moon')}${isDark() ? 'Light mode' : 'Dark mode'}</button>
+        <button data-act="logout">${ico('out')}Log out</button>
+      </div>
+    </aside>
+    <header class="top">
+      <div class="wm d">CHRIST BYC <b>BASKETBALL</b></div><span class="grow"></span>
+      <button class="ghost-ico" data-act="theme" aria-label="${isDark() ? 'Switch to light mode' : 'Switch to dark mode'}">${ico(isDark() ? 'sun' : 'moon')}</button>
+      <button class="ghost-ico" data-act="logout" aria-label="Log out">${ico('out')}</button>
+    </header>
+    <main id="main">${body}</main>
+    <nav class="tabs" aria-label="Main" style="grid-template-columns:repeat(${nav.length},1fr)">
+      ${nav.map(([k, l, i]) => `<button data-act="go" data-v="${k}" ${S.screen === k ? 'aria-current="page"' : ''}>${ico(i)}${l}</button>`).join('')}
+    </nav>
+  </div>
+  ${S.sheet ? sheet() : ''}`;
+  afterRender();
+}
+const byId = (id) => PLAYERS.find((p) => p.id === id);
+
+/* ---------- Home ---------- */
+function gauge(v, target) {
+  const R = 170, cx = 200, cy = 222, len = Math.PI * R;
+  const at = (f, r) => { const a = Math.PI - Math.PI * f; return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
+  const [t1x, t1y] = at(target / 100, R - 15), [t2x, t2y] = at(target / 100, R + 15), [lx, ly] = at(target / 100, R + 34);
+  return `<div class="gauge">
+    <svg viewBox="0 0 400 236" role="img" aria-label="Team average ${v} percent. Target ${target} percent.">
+      <line class="court" x1="0" y1="${cy}" x2="400" y2="${cy}"/>
+      <rect class="court" x="140" y="92" width="120" height="${cy - 92}"/>
+      <path class="court" d="M140 92 A60 60 0 0 1 260 92"/>
+      <path class="arc-track" d="M${cx - R} ${cy} A${R} ${R} 0 0 1 ${cx + R} ${cy}"/>
+      <path class="arc-fill anim" d="M${cx - R} ${cy} A${R} ${R} 0 0 1 ${cx + R} ${cy}" style="stroke-dasharray:${len};stroke-dashoffset:${len * (1 - v / 100)};--len:${len}"/>
+      <line class="tick" x1="${t1x}" y1="${t1y}" x2="${t2x}" y2="${t2y}"/>
+      <text class="tick-lab" x="${lx}" y="${ly + 4}" text-anchor="${lx > cx ? 'start' : 'end'}">Target ${target}%</text>
+      <text class="big-n d n" x="${cx}" y="${cy - 14}">${v}<tspan class="pc">%</tspan></text>
+    </svg>
+    <div class="cap">Team average attendance, season to date</div>
+  </div>`;
+}
+
+function home() {
+  const avg = teamAvg();
+  const rows = PLAYERS.map((p) => ({ p, s: stats(p), k: streaks(p) }));
+  const below = rows.filter((r) => r.s.overall < TARGET).sort((a, b) => a.s.overall - b.s.overall);
+  const wk = weekStart(TODAY), thisW = weekTurnout(wk), lastW = weekTurnout(addDays(wk, -7));
+  const last = chrono().at(-1), lt = turnout(last);
+  let headline;
+  if (thisW === null) headline = `No sessions marked yet this week. Last week’s turnout was ${lastW}%.`;
+  else if (lastW === null || Math.abs(thisW - lastW) < 2) headline = `Turnout is steady at ${thisW}% this week.`;
+  else headline = `Turnout is ${thisW > lastW ? 'up' : 'down'} ${Math.abs(thisW - lastW)} points this week, at ${thisW}%.`;
+  const todaySession = [1, 3, 5].includes(parse(TODAY).getDay()) ? 'practice' : parse(TODAY).getDay() === 6 ? 'match' : null;
+
+  const days = Array.from({ length: 7 }, (_, i) => addDays(wk, i));
+  const recent = chrono().slice(-20);
+  const top = [...rows].sort((a, b) => b.k.current - a.k.current).slice(0, 4);
+
+  return `
+  <section class="hero" aria-label="Season summary">
+    ${gauge(avg, TARGET)}
+    <div class="hero-side">
+      <div class="date">${dLong(TODAY)}</div>
+      <h2>${headline}</h2>
+      <p class="muted" style="margin:0">Last session: ${dShort(last.date)} ${last.type}, ${lt.a} of ${lt.t} came.</p>
+      <div class="figs">
+        <div><div class="d n">${PLAYERS.length}</div><span>Players</span></div>
+        <div><div class="d n">${SESSIONS.length}</div><span>Sessions marked</span></div>
+        <div><div class="d n ${below.length ? 'warn' : ''}">${below.length}</div><span>Below ${TARGET}%</span></div>
+      </div>
+      <div class="hero-acts">
+        <button class="btn primary" data-act="go" data-v="mark">${ico('mark')}${todaySession ? `Mark today’s ${todaySession}` : 'Mark a session'}</button>
+        <button class="btn" data-act="go" data-v="reports">${ico('report')}Weekly report</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-head"><div><h2 class="sh">This week</h2><p>Share of the squad that came to each session.</p></div></div>
+    <div class="week">
+      ${days.map((d) => {
+        const s = SESSIONS.filter((x) => x.date === d);
+        const cls = d === TODAY ? 'today' : '';
+        if (!s.length) return `<div class="day rest ${cls}"><div class="dn">${dayShort(d)}<b class="n">${parse(d).getDate()}</b></div><div class="dt">${d === TODAY ? 'Today' : d > TODAY ? '' : 'Rest day'}</div></div>`;
+        const t = turnout(s[0]);
+        return `<button class="day ${cls}" data-act="day" data-v="${d}" aria-label="${dLong(d)}, ${s[0].type}, ${t.a} of ${t.t} came">
+          <div class="dn">${dayShort(d)}<b class="n">${parse(d).getDate()}</b></div>
+          <div><div class="dv d n">${t.v}%</div><div class="dt ${s[0].type === 'match' ? 'm' : ''}">${s[0].type === 'match' ? 'Match' : 'Practice'}, ${t.a}/${t.t}</div></div>
+          <div class="meter ${s[0].type === 'match' ? 'm' : ''}"><i style="width:${t.v}%"></i></div>
+        </button>`;
+      }).join('')}
+    </div>
+  </section>
+
+  <div class="cols sec">
+    <section>
+      <div class="sec-head"><div><h2 class="sh">Turnout by session</h2><p>Last ${recent.length} sessions. The dashed line is the ${TARGET}% target.</p></div></div>
+      ${turnoutChart(recent)}
+      <div class="legend"><span><i class="sw" style="background:var(--text)"></i>Practice</span><span><i class="sw" style="background:var(--ball)"></i>Match</span></div>
+    </section>
+    <section>
+      <div class="sec-head"><div><h2 class="sh">Below target</h2><p>The tick on each bar is ${TARGET}%.</p></div></div>
+      <ul class="plist">
+        ${below.map(({ p, s }) => `<li><button class="prow" data-act="sheet" data-v="${p.id}">
+          ${jersey(p.num, 34)}
+          <span class="nm"><b>${p.name}</b><span class="tgt"><i style="width:${s.overall}%"></i><em style="left:${TARGET}%"></em></span></span>
+          <span class="v d n warn">${s.overall}%</span></button></li>`).join('') || '<li class="muted" style="padding:14px 0">Everyone is on target.</li>'}
+      </ul>
+    </section>
+  </div>
+
+  <section class="sec">
+    <div class="sec-head"><div><h2 class="sh">Longest current runs</h2><p>Sessions in a row without a miss. Excused doesn’t break a run.</p></div></div>
+    <div class="streaks">
+      ${top.map(({ p, k }) => `<button class="sb" data-act="sheet" data-v="${p.id}"><div class="d n">${k.current}<small>in a row</small></div><b>${p.name}</b><span>Best run ${k.best}</span></button>`).join('')}
+    </div>
+  </section>`;
+}
+
+// Narrower drawing on phones so axis text stays readable when the chart scales to fit.
+const chartW = () => (innerWidth < 600 ? 380 : 640);
+
+function turnoutChart(list) {
+  const W = chartW(), H = W < 600 ? 200 : 220, L = 30, B = 26, T = 10, pw = W - L - 4, ph = H - B - T;
+  const step = pw / list.length, bw = Math.min(16, step * .55);
+  const y = (v) => T + ph - (v / 100) * ph;
+  const bars = list.map((s, i) => {
+    const t = turnout(s), x = L + i * step + (step - bw) / 2, h = Math.max(2, (t.v / 100) * ph);
+    return `<rect class="bar ${s.type === 'match' ? 'm' : ''}" x="${x.toFixed(1)}" y="${(T + ph - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="4"
+      data-tip="${dShort(s.date)}, ${s.type}<br><b>${t.v}%</b>, ${t.a} of ${t.t} came"/>`;
+  }).join('');
+  const labels = list.map((s, i) => (i % Math.ceil(list.length / (W < 600 ? 4 : 6)) === 0 || i === list.length - 1)
+    ? `<text class="ax" x="${(L + i * step + step / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${fmt(s.date, { day: 'numeric', month: 'short' })}</text>` : '').join('');
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Turnout for the last ${list.length} sessions">
+    ${[0, 50, 100].map((v) => `<line class="grid-l" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}
+    ${bars}
+    <line class="target-l" x1="${L}" x2="${W}" y1="${y(TARGET)}" y2="${y(TARGET)}"/>
+    ${labels}
+  </svg></div>`;
+}
+
+/* ---------- Mark attendance ---------- */
+function loadMarks() {
+  const s = SESSIONS.find((x) => x.date === S.markDate && x.type === S.markType);
+  S.marks = {}; S.markNotes = s?.notes ?? '';
+  for (const p of PLAYERS) S.marks[p.id] = (s && ATT.get(s.id + '|' + p.id)) || 'present';
+}
+function mark() {
+  if (!S.marks) loadMarks();
+  const existing = SESSIONS.find((x) => x.date === S.markDate && x.type === S.markType);
+  return `
+  <div class="ph"><div><h1 class="d">Mark attendance</h1><p>${existing ? 'This session is already marked. Saving replaces the marks.' : 'Everyone starts as present.'}</p></div></div>
+  <div class="mark-ctl">
+    <div class="field"><label for="mdate">Date</label><input class="input" id="mdate" type="date" value="${S.markDate}" max="${TODAY}"></div>
+    <div class="field"><span class="lab">Session</span>
+      <span class="seg">${['practice', 'match'].map((t) => `<button data-act="mtype" data-v="${t}" aria-pressed="${S.markType === t}">${t === 'practice' ? 'Practice' : 'Match'}</button>`).join('')}</span></div>
+    <div class="field"><label for="mnotes">Notes</label><input class="input" id="mnotes" placeholder="Opponent, venue or drills" value="${S.markNotes.replace(/"/g, '&quot;')}"></div>
+  </div>
+  <div class="mark-help"><span>Tap a jersey to change it: present, late, absent, excused.</span>
+    <button class="btn sm" data-act="allpresent">Reset to all present</button></div>
+  <div class="jgrid" role="list">
+    ${PLAYERS.map((p) => { const st = S.marks[p.id]; return `
+      <button class="jt ${st}" role="listitem" data-act="cycle" data-v="${p.id}" aria-label="${p.name}, number ${p.num}: ${LABEL[st]}. Tap to change.">
+        <svg viewBox="0 0 64 72" aria-hidden="true"><path class="shape" d="${JERSEY}"/><text class="num d" x="32" y="52" text-anchor="middle">${p.num}</text></svg>
+        <span class="who">${firstName(p)} ${p.name.split(' ')[1][0]}.</span><span class="st">${LABEL[st]}</span>
+      </button>`; }).join('')}
+  </div>
+  <div style="height:88px" aria-hidden="true"></div>
+  <div class="savebar"><div>
+    <div class="counts">${countsHtml()}</div>
+    <button class="btn primary" data-act="save">${existing ? 'Save changes' : 'Save attendance'}</button>
+  </div></div>`;
+}
+
+function countsHtml() {
+  return ORDER.map((st) => `<span><span class="ticks"><i class="tk ${st}"></i></span><b class="n">${PLAYERS.filter((p) => S.marks[p.id] === st).length}</b><span class="w">${LABEL[st].toLowerCase()}</span></span>`).join('');
+}
+
+/* ---------- Roster ---------- */
+function roster(readonly = false) {
+  const rows = PLAYERS.map((p) => ({ p, s: stats(p), k: streaks(p) }));
+  rows.sort(S.sort === 'name' ? (a, b) => a.p.name.localeCompare(b.p.name) : S.sort === 'num' ? (a, b) => a.p.num - b.p.num : (a, b) => b.s.overall - a.s.overall);
+  return `
+  <div class="ph"><div><h1 class="d">${readonly ? 'Team' : 'Roster'}</h1><p>${PLAYERS.length} players. Tap a player for their card.</p></div>
+    <div class="acts">
+      <span class="seg" aria-label="Sort">${[['att', 'Attendance'], ['name', 'Name'], ['num', 'Number']].map(([k, l]) => `<button data-act="sort" data-v="${k}" aria-pressed="${S.sort === k}">${l}</button>`).join('')}</span>
+      ${readonly ? '' : `<button class="btn sm" data-act="toast" data-v="Add player opens the same form as today">${ico('plus')}Add player</button>`}
+    </div></div>
+  <div class="cards">
+    ${rows.map(({ p, s, k }) => {
+      const low = s.overall < TARGET;
+      return `<button class="pc" data-act="sheet" data-v="${p.id}" ${p.id === ME && readonly ? 'style="border-color:var(--ball)"' : ''}>
+        <span class="wmk d n" aria-hidden="true">${p.num}</span>
+        <span class="top-l"><b>${p.name}${p.id === ME && readonly ? ' (you)' : ''}</b><span>#${p.num}, ${p.pos}</span></span>
+        <span class="row"><span class="pct d n" style="${low ? 'color:var(--absent)' : ''}">${s.overall}<small>%</small></span>
+          ${low ? `<span class="pill low">Below target</span>` : k.current >= 5 ? `<span class="pill hot">${k.current} in a row</span>` : ''}</span>
+        <span class="row">${ticks(history(p).slice(-16))}<span class="muted n" style="font-size:13px">${s.oa} of ${s.ot}</span></span>
+      </button>`;
+    }).join('')}
+  </div>
+  <div class="key" style="margin-top:16px">${ORDER.map((st) => `<span><span class="ticks"><i class="tk ${st}"></i></span>${LABEL[st]}</span>`).join('')}</div>`;
+}
+const team = () => roster(true);
+
+/* ---------- Player card ---------- */
+function playerCard(p, full) {
+  const s = stats(p), k = streaks(p), b = badges(p), low = s.overall < TARGET, need = needed(s);
+  const prog = progress(p), log = [...history(p)].reverse();
+  return `
+  <article class="pcard">
+    <span class="wmk d n" aria-hidden="true">${p.num}</span>
+    <div class="who">${jersey(p.num, 52)}<div><h2 class="d">${p.name}</h2><p>#${p.num}, ${p.pos}</p></div></div>
+    <div class="main">
+      <div>
+        <div class="pct d n" style="${low ? 'color:var(--absent)' : ''}">${s.overall}<small>%</small></div>
+        <div class="muted">Overall, ${s.oa} of ${s.ot} sessions</div>
+        <div class="verdict ${low ? 'low' : 'ok'}">${low ? `${need} straight session${need === 1 ? '' : 's'} gets ${full ? 'you' : firstName(p)} back to ${TARGET}%.` : `On target (${TARGET}%).`}</div>
+      </div>
+      <div class="split">
+        <div><div class="d n">${s.practice ?? '–'}%</div><span>Practice, ${s.prac.a}/${s.prac.t}</span></div>
+        <div><div class="d n">${s.matchPct ?? '–'}%</div><span>Match, ${s.match.a}/${s.match.t}</span></div>
+        <div><div class="d n">${p.pa}/${p.pt}</div><span>Earlier this season</span></div>
+      </div>
+    </div>
+  </article>
+
+  <section class="sec" style="margin-top:28px">
+    <div class="streak-row">
+      <div><div class="d n">${k.current}</div><span>In a row now</span></div>
+      <div><div class="d n">${k.best}</div><span>Best run</span></div>
+      <div class="badges">${b.length ? b.map(([i, t]) => `<span class="badge">${ico(i)}${t}</span>`).join('') : '<span class="muted">Make five sessions in a row to earn a first badge.</span>'}</div>
+    </div>
+  </section>
+
+  <section class="sec" style="margin-top:32px">
+    <div class="sec-head"><div><h2 class="sh">Attendance over time</h2><p>Overall % after each session, including earlier-season totals.</p></div></div>
+    ${progressChart(prog)}
+  </section>
+
+  <section class="sec" style="margin-top:32px">
+    <div class="sec-head"><h2 class="sh">Recent sessions</h2>
+      <div class="key">${ORDER.map((st) => `<span><span class="ticks"><i class="tk ${st}"></i></span>${LABEL[st]}</span>`).join('')}</div></div>
+    <ul class="log">${log.slice(0, full ? 10 : 6).map((x) => `<li><span class="ticks"><i class="tk ${x.st}"></i></span>
+      <span class="grow">${dShort(x.s.date)}<small>${x.s.type === 'match' ? 'Match' : 'Practice'}${x.s.notes ? ', ' + x.s.notes : ''}</small></span><b>${LABEL[x.st]}</b></li>`).join('')}</ul>
+  </section>`;
+}
+function progressChart(pts) {
+  const W = chartW(), H = W < 600 ? 190 : 200, L = 30, T = 12, B = 24, pw = W - L - 14, ph = H - T - B;
+  const vals = pts.map((x) => x.v).concat(TARGET);
+  const lo = Math.max(0, Math.floor((Math.min(...vals) - 6) / 10) * 10), hi = Math.min(100, Math.ceil((Math.max(...vals) + 4) / 10) * 10);
+  const x = (i) => L + (pts.length < 2 ? pw / 2 : (i / (pts.length - 1)) * pw), y = (v) => T + ph - ((v - lo) / (hi - lo)) * ph;
+  const line = pts.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+  const lastP = pts.at(-1);
+  return `<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Overall attendance moved from ${pts[0].v}% to ${lastP.v}% over ${pts.length} sessions">
+    ${[lo, hi].map((v) => `<line class="grid-l" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`).join('')}
+    <line class="target-l" x1="${L}" x2="${W}" y1="${y(TARGET)}" y2="${y(TARGET)}"/>
+    <polyline points="${line}" fill="none" stroke="var(--ball)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${pts.map((p, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p.v).toFixed(1)}" r="9" fill="transparent" data-tip="${dShort(p.s.date)}, ${p.s.type}<br>${LABEL[p.st]}, overall <b>${p.v}%</b>"/>`).join('')}
+    <circle cx="${x(pts.length - 1)}" cy="${y(lastP.v)}" r="5" fill="var(--ball)" stroke="var(--bg)" stroke-width="2"/>
+    <text class="ax" x="${L}" y="${H - 4}">${fmt(pts[0].s.date, { day: 'numeric', month: 'short' })}</text>
+    <text class="ax" x="${W}" y="${H - 4}" text-anchor="end">${fmt(lastP.s.date, { day: 'numeric', month: 'short' })}</text>
+  </svg></div>`;
+}
+function sheet() {
+  const p = byId(S.sheet);
+  return `<div class="scrim" data-act="close"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="${p.name}">
+    <div class="grab"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:12px">
+      ${S.view === 'admin' ? `<button class="btn sm" data-act="toast" data-v="Edit opens the player form">Edit</button>` : ''}
+      <button class="btn sm icon" data-act="close" aria-label="Close">${ico('x')}</button>
+    </div>
+    ${playerCard(p, false)}
+  </div>`;
+}
+const me = () => `<div style="max-width:880px">${playerCard(byId(ME), true)}</div>`;
+
+/* ---------- Sessions (calendar + list) ---------- */
+function sessions() {
+  const latest = chrono().at(-1).date;
+  S.calMonth ??= latest.slice(0, 7); S.calDay ??= latest;
+  const first = parse(S.calMonth + '-01'), lead = (first.getDay() + 6) % 7;
+  const nDays = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  const cells = Array(lead).fill(null).concat(Array.from({ length: nDays }, (_, i) => iso(new Date(first.getFullYear(), first.getMonth(), i + 1))));
+  const inMonth = SESSIONS.filter((s) => s.date.startsWith(S.calMonth));
+  const admin = S.view === 'admin';
+  const head = `<div class="ph"><div><h1 class="d">${admin ? 'Sessions' : 'Calendar'}</h1><p>Tap a day to see who came.</p></div>
+    ${admin ? `<span class="seg">${[['cal', 'Calendar'], ['list', 'List']].map(([k, l]) => `<button data-act="calview" data-v="${k}" aria-pressed="${S.calView === k}">${l}</button>`).join('')}</span>` : ''}</div>`;
+  if (admin && S.calView === 'list') return head + sessionList();
+  return head + `
+  <div class="calwrap">
+    <section>
+      <div class="calhead">
+        <h2 class="d">${first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</h2>
+        <span class="muted" style="font-size:14px;margin-right:6px">${inMonth.length} sessions</span>
+        <button class="btn sm icon" data-act="month" data-v="-1" aria-label="Previous month">${ico('left')}</button>
+        <button class="btn sm icon" data-act="month" data-v="1" aria-label="Next month">${ico('right')}</button>
+      </div>
+      <div class="cal">
+        ${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<div class="wd">${d}</div>`).join('')}
+        ${cells.map((d) => {
+          if (!d) return '<span></span>';
+          const list = SESSIONS.filter((s) => s.date === d);
+          return `<button class="cd ${list.length ? 'has' : ''} ${d === TODAY ? 'today' : ''}" data-act="calday" data-v="${d}" aria-pressed="${S.calDay === d}"
+            aria-label="${dLong(d)}${list.length ? ', ' + list.map((s) => s.type).join(' and ') : ', no session'}">
+            <span class="dnum n">${parse(d).getDate()}</span>
+            <span class="bars">${list.map((s) => `<span class="meter ${s.type === 'match' ? 'm' : ''}"><i style="width:${turnout(s).v}%"></i></span>`).join('')}</span>
+          </button>`;
+        }).join('')}
+      </div>
+      <div class="legend"><span><i class="sw" style="background:var(--text)"></i>Practice</span><span><i class="sw" style="background:var(--ball)"></i>Match</span><span>Bar length is turnout</span></div>
+    </section>
+    ${dayPanel(S.calDay)}
+  </div>`;
+}
+function dayPanel(d) {
+  const list = SESSIONS.filter((s) => s.date === d);
+  return `<section class="daypanel" aria-live="polite">
+    <h3>${dLong(d)}</h3>
+    ${!list.length ? `<p class="muted" style="margin:6px 0 0">${d > TODAY ? 'Nothing marked yet.' : 'No session this day.'}</p>` : ''}
+    ${list.map((s) => { const t = turnout(s); return `
+      <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
+        <div style="display:flex;align-items:baseline;gap:10px"><b style="${s.type === 'match' ? 'color:var(--ball)' : ''}">${s.type === 'match' ? 'Match' : 'Practice'}</b>
+          <span class="muted">${t.a} of ${t.t} came</span>
+          ${S.view === 'admin' ? `<button class="btn sm" style="margin-left:auto" data-act="editsession" data-v="${s.id}">Edit</button>` : ''}</div>
+        ${s.notes ? `<div class="muted" style="font-size:14px">${s.notes}</div>` : ''}
+        <dl style="margin:0">${ORDER.filter((st) => t.by[st].length).map((st) => `
+          <div class="grp"><dt><span class="ticks"><i class="tk ${st}"></i></span>${LABEL[st]} ${t.by[st].length}</dt>
+          <dd class="chips">${t.by[st].map((p) => `<span class="chip" style="${p.id === ME && S.view === 'player' ? 'font-weight:700;border-color:var(--text)' : ''}">${p.name}</span>`).join('')}</dd></div>`).join('')}</dl>
+      </div>`; }).join('')}
+    ${S.view === 'admin' && !list.length && d <= TODAY ? `<button class="btn" style="width:100%;margin-top:14px" data-act="markday" data-v="${d}">Mark this day</button>` : ''}
+  </section>`;
+}
+function sessionList() {
+  return `<div class="tbl-wrap"><table class="rep">
+    <thead><tr><th>Date</th><th>Type</th><th>Notes</th><th class="r">Came</th><th class="r">Turnout</th><th></th></tr></thead>
+    <tbody>${[...chrono()].reverse().map((s) => { const t = turnout(s); return `<tr>
+      <td>${dShort(s.date)}</td><td style="${s.type === 'match' ? 'color:var(--ball);font-weight:600' : ''}">${s.type === 'match' ? 'Match' : 'Practice'}</td>
+      <td class="muted">${s.notes}</td><td class="r n">${t.a} of ${t.t}</td><td class="r d n" style="font-size:22px">${t.v}%</td>
+      <td class="r"><button class="btn sm" data-act="editsession" data-v="${s.id}">Edit</button></td></tr>`; }).join('')}</tbody></table></div>`;
+}
+
+/* ---------- Reports ---------- */
+function reports() {
+  S.week ??= (() => { const w = weekStart(TODAY); return SESSIONS.some((s) => s.date >= w) ? w : weekStart(chrono().at(-1).date); })();
+  const from = S.week, to = addDays(from, 6), wk = chrono().filter((s) => s.date >= from && s.date <= to);
+  const rows = PLAYERS.map((p) => {
+    const st = wk.map((s) => ATT.get(s.id + '|' + p.id));
+    const c = st.filter((x) => x && x !== 'excused');
+    return { p, st, a: c.filter(came).length, t: c.length, overall: stats(p).overall };
+  }).sort((a, b) => (a.t ? a.a / a.t : 1) - (b.t ? b.a / b.t : 1) || a.overall - b.overall);
+  const tv = weekTurnout(from), perfect = rows.filter((r) => r.t && r.a === r.t).length, missed = rows.filter((r) => r.t && r.a < r.t).length;
+  const sameMonth = parse(from).getMonth() === parse(to).getMonth();
+  const range = sameMonth ? `${parse(from).getDate()} – ${fmt(to, { day: 'numeric', month: 'short' })}` : `${fmt(from, { day: 'numeric', month: 'short' })} – ${fmt(to, { day: 'numeric', month: 'short' })}`;
+  return `
+  <div class="ph"><div><h1 class="d">Reports</h1><p>Download a week for the group chat, or the whole season.</p></div>
+    <div class="acts"><button class="btn sm" data-act="toast" data-v="Downloads the season Excel file">${ico('down')}Excel</button>
+      <button class="btn sm" data-act="toast" data-v="Downloads the season PDF">${ico('down')}Season PDF</button></div></div>
+
+  <section>
+    <div class="sec-head">
+      <div class="weeknav">
+        <button class="btn sm icon" data-act="week" data-v="-7" aria-label="Previous week">${ico('left')}</button>
+        <b class="n">${range}</b>
+        <button class="btn sm icon" data-act="week" data-v="7" aria-label="Next week" ${from >= weekStart(TODAY) ? 'disabled style="opacity:.35"' : ''}>${ico('right')}</button>
+      </div>
+      <button class="btn primary sm" data-act="toast" data-v="Downloads this week as a PDF">${ico('down')}Download weekly PDF</button>
+    </div>
+    <div class="figs" style="margin-top:0">
+      <div><div class="d n">${wk.length}</div><span>Sessions</span></div>
+      <div><div class="d n">${tv ?? '–'}${tv === null ? '' : '%'}</div><span>Turnout</span></div>
+      <div><div class="d n">${perfect}</div><span>Made every session</span></div>
+    </div>
+    ${wk.length ? `
+    <div class="tbl-wrap"><table class="rep">
+      <thead><tr><th>Player</th>${wk.map((s) => `<th class="c">${dayShort(s.date)}${s.type === 'match' ? ' (M)' : ''}</th>`).join('')}<th class="r">Week</th><th class="r">Season</th></tr></thead>
+      <tbody>${rows.map((r) => `<tr>
+        <td><b style="font-weight:600">${r.p.name}</b></td>
+        ${r.st.map((st) => `<td class="c">${st ? `<span class="ticks" style="justify-content:center" title="${LABEL[st]}"><i class="tk ${st}"></i></span>` : '<span class="muted">–</span>'}</td>`).join('')}
+        <td class="r n ${r.t && r.a < r.t ? 'warn' : ''}">${r.t ? `${r.a}/${r.t}` : '–'}</td>
+        <td class="r d n" style="font-size:22px;${r.overall < TARGET ? 'color:var(--absent)' : ''}">${r.overall}%</td></tr>`).join('')}
+      </tbody></table></div>
+    <div class="key" style="margin-top:12px">${ORDER.map((st) => `<span><span class="ticks"><i class="tk ${st}"></i></span>${LABEL[st]}</span>`).join('')}<span>(M) is a match</span></div>
+    <p class="muted" style="font-size:14px">${missed} player${missed === 1 ? '' : 's'} missed at least one session this week. Players who missed most are listed first.</p>`
+    : `<p class="muted" style="padding:24px 0">No sessions marked this week.</p>`}
+  </section>`;
+}
+
+/* ---------- Login ---------- */
+function login() {
+  return `<div class="login">
+    <section class="art">
+      <svg viewBox="0 0 500 470" aria-hidden="true">
+        <g class="court" style="stroke-width:2.5">
+          <rect x="10" y="10" width="480" height="450"/>
+          <rect x="175" y="10" width="150" height="190"/>
+          <circle cx="250" cy="200" r="60"/>
+          <path d="M40 10 V70 A215 215 0 0 0 460 70 V10"/>
+          <path d="M190 460 A60 60 0 0 1 310 460"/>
+          <circle cx="250" cy="48" r="9"/><line x1="220" y1="34" x2="280" y2="34"/>
+        </g>
+      </svg>
+      <h1 class="d">CHRIST BYC <b>BASKETBALL</b></h1>
+      <p>Team attendance. Sign in with the email the coaches added you with.</p>
+    </section>
+    <section class="form">
+      <form onsubmit="return false">
+        <h2>Sign in</h2>
+        <span class="seg" style="width:100%;display:grid;grid-template-columns:1fr 1fr">
+          ${[['player', 'Player'], ['admin', 'Admin']].map(([k, l]) => `<button type="button" data-act="lrole" data-v="${k}" aria-pressed="${S.loginRole === k}">${l}</button>`).join('')}
+        </span>
+        <div class="field"><label for="em">Email</label><input class="input" id="em" type="email" autocomplete="email" placeholder="you@christuniversity.in"></div>
+        <div class="field"><label for="pw">Password</label><input class="input" id="pw" type="password" autocomplete="current-password"></div>
+        <button class="btn primary" type="button" data-act="signin">Sign in as ${S.loginRole}</button>
+        <p class="muted" style="margin:0;font-size:15px">First time here? <button type="button" class="btn sm" data-act="toast" data-v="Same create-account form as today" style="border:0;padding:0;min-height:0;color:var(--ball);background:none">Create your account</button></p>
+      </form>
+    </section>
+  </div>`;
+}
+
+/* =========================================================
+   Events
+   ========================================================= */
+function toast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2200);
+}
+const NEXT = { present: 'late', late: 'absent', absent: 'excused', excused: 'present' };
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const v = el.dataset.v;
+  switch (el.dataset.act) {
+    case 'proto':
+      S.view = v; S.sheet = null;
+      if (v !== 'login') S.screen = v === 'admin' ? 'home' : 'me';
+      break;
+    case 'go': S.screen = v; S.sheet = null; if (v === 'mark') S.marks = null; window.scrollTo(0, 0); break;
+    case 'theme': {
+      const next = isDark() ? 'light' : 'dark'; document.documentElement.dataset.theme = next;
+      try { localStorage.setItem('proto-theme', next) } catch (err) {} break;
+    }
+    case 'logout': S.view = 'login'; S.sheet = null; break;
+    case 'lrole': S.loginRole = v; break;
+    case 'signin': S.view = S.loginRole; S.screen = S.loginRole === 'admin' ? 'home' : 'me'; break;
+    case 'sheet': S.sheet = v; break;
+    case 'close': S.sheet = null; break;
+    case 'sort': S.sort = v; break;
+    case 'mtype': S.markType = v; loadMarks(); break;
+    case 'cycle': {
+      S.marks[v] = NEXT[S.marks[v]];
+      if (navigator.vibrate) navigator.vibrate(8);
+      // Update the one tile and the counts in place, so the grid doesn't jump.
+      const st = S.marks[v], p = byId(v);
+      el.className = 'jt ' + st;
+      el.querySelector('.st').textContent = LABEL[st];
+      el.setAttribute('aria-label', `${p.name}, number ${p.num}: ${LABEL[st]}. Tap to change.`);
+      document.querySelector('.counts').innerHTML = countsHtml();
+      return;
+    }
+    case 'allpresent': PLAYERS.forEach((p) => (S.marks[p.id] = 'present')); break;
+    case 'save': {
+      let s = SESSIONS.find((x) => x.date === S.markDate && x.type === S.markType);
+      if (!s) { s = { id: 's' + SESSIONS.length + 'n', date: S.markDate, type: S.markType, notes: '' }; SESSIONS.push(s); }
+      s.notes = document.getElementById('mnotes').value.trim();
+      PLAYERS.forEach((p) => ATT.set(s.id + '|' + p.id, S.marks[p.id]));
+      toast(`Saved ${dShort(s.date)} ${s.type}`); break;
+    }
+    case 'calday': S.calDay = v; break;
+    case 'calview': S.calView = v; break;
+    case 'month': { const d = parse(S.calMonth + '-01'); d.setMonth(d.getMonth() + Number(v)); S.calMonth = iso(d).slice(0, 7); break; }
+    case 'day': S.screen = 'sessions'; S.calView = 'cal'; S.calDay = v; S.calMonth = v.slice(0, 7); window.scrollTo(0, 0); break;
+    case 'editsession': { const s = SESSIONS.find((x) => x.id === v); S.markDate = s.date; S.markType = s.type; S.marks = null; S.screen = 'mark'; window.scrollTo(0, 0); break; }
+    case 'markday': S.markDate = v; S.markType = 'practice'; S.marks = null; S.screen = 'mark'; window.scrollTo(0, 0); break;
+    case 'week': { const n = addDays(S.week, Number(v)); if (n <= weekStart(TODAY)) S.week = n; break; }
+    case 'toast': toast(v); return;
+    default: return;
+  }
+  render();
+});
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'mdate' && e.target.value) { S.markDate = e.target.value > TODAY ? TODAY : e.target.value; loadMarks(); render(); }
+});
+document.addEventListener('input', (e) => { if (e.target.id === 'mnotes') S.markNotes = e.target.value; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.sheet) { S.sheet = null; render(); } });
+
+/* Tooltip for chart marks and status ticks */
+const tip = document.getElementById('tip');
+function hideTip() { tip.hidden = true; }
+document.addEventListener('pointermove', (e) => {
+  const el = e.target.closest?.('[data-tip]');
+  if (!el || e.pointerType === 'touch') { hideTip(); return; }
+  tip.innerHTML = el.dataset.tip; tip.hidden = false;
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(innerWidth - w - 8, Math.max(8, e.clientX - w / 2)) + 'px';
+  tip.style.top = (e.clientY - h - 14 < 8 ? e.clientY + 18 : e.clientY - h - 14) + 'px';
+});
+document.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest?.('[data-tip]');
+  if (e.pointerType !== 'touch' || !el) return;
+  tip.innerHTML = el.dataset.tip; tip.hidden = false;
+  const w = tip.offsetWidth;
+  tip.style.left = Math.min(innerWidth - w - 8, Math.max(8, e.clientX - w / 2)) + 'px';
+  tip.style.top = Math.max(8, e.clientY - tip.offsetHeight - 24) + 'px';
+  clearTimeout(hideTip.h); hideTip.h = setTimeout(hideTip, 1800);
+});
+
+function afterRender() {
+  // Lock the page behind an open sheet and put focus inside it.
+  document.body.style.overflow = S.sheet ? 'hidden' : '';
+  if (S.sheet) document.querySelector('.sheet [data-act="close"].btn')?.focus();
+}
+
+render();
+</script>
+</body>
+</html>
