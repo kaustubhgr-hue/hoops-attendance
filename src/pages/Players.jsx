@@ -2,7 +2,7 @@ import PageSkeleton from '../components/Skeleton'
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useTeamData } from '../lib/useTeamData'
-import { JerseyTile, Segmented } from '../components/ui'
+import { JerseyTile, PageTitle, Segmented } from '../components/ui'
 
 const blank = { name: '', jersey_number: '', position: '', email: '', prior_attended: 0, prior_total: 0 }
 
@@ -30,14 +30,14 @@ function PlayerForm({ initial, onSave, onCancel, submitLabel }) {
     else { setErr(null); if (!onCancel) setF(blank) }
   }
   return (
-    <form onSubmit={submit} className="grid gap-3 sm:grid-cols-6">
-      <div className="sm:col-span-2"><label className="label">Name *</label><input className="input" required value={f.name} onChange={set('name')} /></div>
+    <form onSubmit={submit} className="grid grid-cols-2 gap-3 sm:grid-cols-6">
+      <div className="col-span-2"><label className="label">Name *</label><input className="input" required value={f.name} onChange={set('name')} /></div>
       <div><label className="label">Jersey #</label><input className="input" type="number" min={0} value={f.jersey_number ?? ''} onChange={set('jersey_number')} /></div>
       <div><label className="label">Position</label><input className="input" value={f.position ?? ''} placeholder="PG, SF…" onChange={set('position')} /></div>
-      <div className="sm:col-span-2"><label className="label">Login email</label><input className="input" type="email" value={f.email ?? ''} onChange={set('email')} /></div>
+      <div className="col-span-2"><label className="label">Login email</label><input className="input" type="email" value={f.email ?? ''} onChange={set('email')} /></div>
       <div><label className="label">Past attended</label><input className="input" type="number" min={0} value={f.prior_attended} onChange={set('prior_attended')} /></div>
       <div><label className="label">Past total</label><input className="input" type="number" min={0} value={f.prior_total} onChange={set('prior_total')} /></div>
-      <div className="flex items-end gap-2 sm:col-span-4">
+      <div className="col-span-2 flex flex-wrap items-end gap-2 sm:col-span-4">
         <button className="btn-primary">{submitLabel}</button>
         {onCancel && <button type="button" className="btn-ghost" onClick={onCancel}>Cancel</button>}
         {err && <span className="text-sm text-st-absent">{err}</span>}
@@ -71,9 +71,9 @@ export default function Players() {
   if (data.loading) return <PageSkeleton />
   return (
     <div className="space-y-6">
-      <h1 className="display text-4xl tracking-wide">Players</h1>
+      <PageTitle sub="Add players, fix their details, or take them off the roster.">Players</PageTitle>
       <div className="card">
-        <h2 className="mb-3 text-lg font-semibold">Add a player</h2>
+        <h2 className="mb-3 text-xl font-semibold">Add a player</h2>
         <PlayerForm initial={blank} onSave={add} submitLabel="Add player" />
         <p className="mt-3 text-sm text-muted">
           The player creates their own account on the login page with this email. Past attended/total = sessions from earlier in the season (before this app).
@@ -83,7 +83,7 @@ export default function Players() {
       <Segmented value={showArchived ? 'removed' : 'active'} onChange={(v) => setShowArchived(v === 'removed')}
         options={[['active', `On roster (${data.players.filter((p) => p.active).length})`], ['removed', `Removed (${data.players.filter((p) => !p.active).length})`]]} />
 
-      <div className="divide-y divide-line rounded-lg border border-line bg-panel">
+      <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
         {list.map((p) => (
           <div key={p.id} className="px-4 py-3">
             {editing === p.id ? (
@@ -99,10 +99,12 @@ export default function Players() {
                     {p.prior_total > 0 && <span className="text-muted">, earlier this season {p.prior_attended} of {p.prior_total}</span>}
                   </div>
                 </div>
-                <button className="btn-ghost" onClick={() => setEditing(p.id)}>Edit</button>
-                {p.active
-                  ? <button className="btn-danger" onClick={() => setActive(p, false)}>Remove</button>
-                  : <button className="btn-ghost" onClick={() => setActive(p, true)}>Restore</button>}
+                <div className="flex w-full gap-2 sm:w-auto">
+                  <button className="btn-ghost btn-sm" onClick={() => setEditing(p.id)}>Edit</button>
+                  {p.active
+                    ? <button className="btn-danger btn-sm" onClick={() => setActive(p, false)}>Remove</button>
+                    : <button className="btn-ghost btn-sm" onClick={() => setActive(p, true)}>Restore</button>}
+                </div>
               </div>
             )}
           </div>

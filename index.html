@@ -20,8 +20,9 @@
     <meta name="twitter:image" content="https://hoops-attendance.vercel.app/og.jpg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Christ BYC Basketball</title>
-    <meta name="theme-color" content="#0C0C0C" />
-    <script>try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}</script>
+    <meta name="theme-color" content="#080808" />
+    <!-- The app always opens in black; the light (cream) theme is a switch for the current visit only. -->
+    <script>try{localStorage.removeItem("theme")}catch(e){}</script>
   </head>
   <body>
     <div id="root"></div>

@@ -24,12 +24,12 @@ function Frame({ w, threshold, children, y = yOf, ticks = [0, 50, 100] }) {
       {ticks.map((v) => (
         <g key={v}>
           <line x1={PAD.l} x2={w - PAD.r} y1={yOf(v)} y2={yOf(v)} stroke="var(--color-line)" strokeWidth="1" />
-          <text x={PAD.l - 8} y={yOf(v) + 4} textAnchor="end" fontSize="11" fill="var(--color-muted)">{v}</text>
+          <text x={PAD.l - 8} y={yOf(v) + 4} textAnchor="end" fontSize="12" fill="var(--color-muted)">{v}</text>
         </g>
       ))}
       {children}
-      <line x1={PAD.l} x2={w - PAD.r} y1={yOf(threshold)} y2={yOf(threshold)} stroke="var(--color-chalk)" strokeOpacity="0.7" strokeDasharray="4 4" strokeWidth="1" pointerEvents="none" />
-      <text x={PAD.l + 4} y={yOf(threshold) - 5} fontSize="11" fill="var(--color-chalk)" pointerEvents="none" paintOrder="stroke" stroke="var(--color-panel)" strokeWidth="3">Target {threshold}%</text>
+      <line x1={PAD.l} x2={w - PAD.r} y1={yOf(threshold)} y2={yOf(threshold)} stroke="var(--color-muted)" strokeDasharray="5 5" strokeWidth="1.5" pointerEvents="none" />
+      <text x={PAD.l + 4} y={yOf(threshold) - 6} fontSize="12" fontWeight="600" fill="var(--color-muted)" pointerEvents="none" paintOrder="stroke" stroke="var(--color-court)" strokeWidth="4">Target {threshold}%</text>
     </>
   )
 }
@@ -37,7 +37,7 @@ function Frame({ w, threshold, children, y = yOf, ticks = [0, 50, 100] }) {
 function Tip({ x, w, children }) {
   const left = Math.min(Math.max(x - 80, 0), w - 160)
   return (
-    <div className="pointer-events-none absolute top-0 w-40 rounded-md border border-line bg-raised px-3 py-2 text-sm" style={{ left }}>
+    <div className="pointer-events-none absolute top-0 w-40 rounded-lg bg-chalk px-3 py-2 text-[13px] text-court [&_.text-muted]:text-court/70" style={{ left }}>
       {children}
     </div>
   )
@@ -64,8 +64,7 @@ export function TurnoutChart({ data, threshold }) {
               <g key={d.session.id}>
                 <path
                   d={`M${x},${base} V${y + r} Q${x},${y} ${x + r},${y} H${x + bw - r} Q${x + bw},${y} ${x + bw},${y + r} V${base} Z`}
-                  fill="var(--color-leather)" opacity={hover === null || hover === i ? 1 : 0.45} />
-                {d.session.type === 'match' && <circle cx={x + bw / 2} cy={base + 9} r="3" fill="var(--color-chalk)" />}
+                  fill={d.session.type === 'match' ? 'var(--color-leather)' : 'var(--color-chalk)'} opacity={hover === null || hover === i ? 1 : 0.45} />
                 <rect x={PAD.l + i * band} y={PAD.t} width={band} height={base - PAD.t + 14} fill="transparent"
                   onMouseEnter={() => setHover(i)} onClick={() => setHover(i)} />
               </g>
@@ -79,7 +78,10 @@ export function TurnoutChart({ data, threshold }) {
           <div className="text-muted">{h.attended} of {h.total} attended, {h.pct}%</div>
         </Tip>
       )}
-      <p className="mt-1 text-sm text-muted">Each bar is one session. A dot under the bar marks a match.</p>
+      <div className="mt-2.5 flex flex-wrap gap-x-[18px] gap-y-1.5 text-[13px] text-muted">
+        <span className="flex items-center gap-[7px]"><i className="inline-block h-3 w-3 rounded-[3px] bg-chalk" />Practice</span>
+        <span className="flex items-center gap-[7px]"><i className="inline-block h-3 w-3 rounded-[3px] bg-leather" />Match</span>
+      </div>
     </div>
   )
 }
@@ -107,10 +109,10 @@ export function ProgressLine({ points, threshold }) {
         onMouseMove={move} onMouseLeave={() => setHover(null)}>
         <Frame w={w} threshold={threshold} y={yOf} ticks={ticks}>
           {h && <line x1={xs[hover]} x2={xs[hover]} y1={PAD.t} y2={yOf(lo)} stroke="var(--color-muted)" strokeWidth="1" />}
-          <path d={d} fill="none" stroke="var(--color-leather)" strokeWidth="2" strokeLinejoin="round" />
-          <circle cx={xs[last]} cy={yOf(pts[last].pct)} r="4" fill="var(--color-leather)" stroke="var(--color-panel)" strokeWidth="2" />
+          <path d={d} fill="none" stroke="var(--color-leather)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+          <circle cx={xs[last]} cy={yOf(pts[last].pct)} r="4" fill="var(--color-leather)" stroke="var(--color-court)" strokeWidth="2" />
           <text x={xs[last] + 8} y={yOf(pts[last].pct) + 4} fontSize="12" fontWeight="600" fill="var(--color-chalk)">{pts[last].pct}%</text>
-          {h && <circle cx={xs[hover]} cy={yOf(h.pct)} r="5" fill="var(--color-leather)" stroke="var(--color-panel)" strokeWidth="2" />}
+          {h && <circle cx={xs[hover]} cy={yOf(h.pct)} r="5" fill="var(--color-leather)" stroke="var(--color-court)" strokeWidth="2" />}
         </Frame>
       </svg>
       {h && (

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import Icon from './Icon'
-import { StatusTick } from './ui'
+import { Figures, SectionHead, StatusKey, StatusTick } from './ui'
+import { STATUS_LABEL } from '../lib/stats'
 import { weekReport } from '../lib/reports'
 import { addDays, fmtRange, localToday, weekStart } from '../lib/dates'
 
@@ -16,6 +17,8 @@ export default function WeeklyReport({ data }) {
   const [busy, setBusy] = useState(false)
   const r = useMemo(() => weekReport(data, from), [data, from])
   const t = data.threshold
+  // Players who missed most this week first, then lowest season %.
+  const rows = [...r.rows].sort((a, b) => (a.counted ? a.came / a.counted : 1) - (b.counted ? b.came / b.counted : 1) || (a.overallPct ?? 0) - (b.overallPct ?? 0))
 
   async function download() {
     setBusy(true)
@@ -24,69 +27,60 @@ export default function WeeklyReport({ data }) {
   }
 
   return (
-    <section className="card min-w-0">
-      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div className="mr-auto">
-          <h2 className="text-lg font-semibold">Weekly report</h2>
-          <p className="text-sm text-muted">{fmtRange(r.from, r.to)}{from === thisWeek ? ', this week' : ''}</p>
-        </div>
-        <div className="flex items-center gap-1">
-          <button className="btn-ghost min-h-9 px-2" aria-label="Previous week" onClick={() => setFrom(addDays(from, -7))}><Icon name="chevron" className="h-4 w-4 rotate-90" /></button>
-          <button className="btn-ghost min-h-9 px-2" aria-label="Next week" disabled={from >= thisWeek} onClick={() => setFrom(addDays(from, 7))}><Icon name="chevron" className="h-4 w-4 -rotate-90" /></button>
-        </div>
-        <button className="btn-primary min-h-9" onClick={download} disabled={busy}>{busy ? 'Making PDF' : 'Download PDF'}</button>
-      </div>
+    <section className="min-w-0">
+      <SectionHead title="Weekly report" sub={`${fmtRange(r.from, r.to)}${from === thisWeek ? ', this week' : ''}`}
+        aside={
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button className="btn-ghost btn-sm w-10 px-0" aria-label="Previous week" onClick={() => setFrom(addDays(from, -7))}><Icon name="left" /></button>
+            <button className="btn-ghost btn-sm w-10 px-0" aria-label="Next week" disabled={from >= thisWeek} onClick={() => setFrom(addDays(from, 7))}><Icon name="right" /></button>
+            <button className="btn-primary btn-sm" onClick={download} disabled={busy}><Icon name="down" />{busy ? 'Making PDF' : 'Download PDF'}</button>
+          </div>
+        } />
 
-      <div className="grid grid-cols-2 gap-4 border-y border-line py-4 sm:grid-cols-4">
-        <Fig value={r.week.length} label="Sessions" />
-        <Fig value={r.avg === null ? '–' : `${r.avg}%`} label="Turnout" />
-        <Fig value={r.perfect.length} label="Made every session" />
-        <Fig value={r.missed.length} label={`Under ${t}% this week`} warn={r.missed.length > 0} />
-      </div>
+      <Figures items={[
+        [r.week.length, 'Sessions'],
+        [r.avg === null ? '–' : `${r.avg}%`, 'Turnout'],
+        [r.perfect.length, 'Made every session'],
+        [r.missed.length, `Under ${t}% this week`, r.missed.length > 0],
+      ]} className="mb-1" />
 
       {!r.week.length ? (
         <p className="py-6 text-center text-muted">No sessions marked this week.</p>
       ) : (
-        <div className="mt-4 grid gap-6 md:grid-cols-2">
-          <div className="min-w-0">
-            <h3 className="mb-2 text-sm font-semibold text-muted">Sessions</h3>
-            <ul className="space-y-2">
-              {r.bySession.map((s) => (
-                <li key={s.session.id} className="flex items-center gap-3">
-                  <span className="w-10 text-sm text-muted">{day(s.session.date)}</span>
-                  <span className={`w-16 text-sm capitalize ${s.session.type === 'match' ? 'font-semibold text-leather' : ''}`}>{s.session.type}</span>
-                  <span className="relative h-2 flex-1 overflow-hidden rounded-full bg-line">
-                    <span className="absolute inset-y-0 left-0 rounded-full bg-chalk" style={{ width: `${s.pct ?? 0}%` }} />
-                  </span>
-                  <span className="tnum w-20 text-right text-sm">{s.came} of {s.counted}</span>
-                </li>
-              ))}
-            </ul>
+        <>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-[15px]">
+              <thead>
+                <tr className="border-b border-line text-left text-[13px] font-semibold text-muted">
+                  <th className="py-2.5 pr-2 font-semibold">Player</th>
+                  {r.week.map((s) => (
+                    <th key={s.id} className={`px-1.5 py-2.5 text-center font-semibold ${s.type === 'match' ? 'text-leather' : ''}`}>
+                      {day(s.date)}{s.type === 'match' ? ' (M)' : ''}
+                    </th>
+                  ))}
+                  <th className="px-1.5 py-2.5 text-right font-semibold">Week</th>
+                  <th className="py-2.5 pl-1.5 text-right font-semibold">Season</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((x) => (
+                  <tr key={x.player.id} className="border-b border-line">
+                    <td className="whitespace-nowrap py-2.5 pr-2 font-semibold">{x.player.name}</td>
+                    {x.statuses.map((st, i) => (
+                      <td key={i} className="px-1.5 py-2.5">
+                        <span className="flex justify-center">{st ? <StatusTick status={st} title={STATUS_LABEL[st]} /> : <span className="text-muted">–</span>}</span>
+                      </td>
+                    ))}
+                    <td className={`tnum px-1.5 py-2.5 text-right ${x.counted && x.came < x.counted ? 'text-st-absent' : ''}`}>{x.counted ? `${x.came}/${x.counted}` : '–'}</td>
+                    <td className={`display tnum py-2.5 pl-1.5 text-right text-[22px] ${x.overallPct !== null && x.overallPct < t ? 'text-st-absent' : ''}`}>{x.overallPct ?? '–'}{x.overallPct === null ? '' : '%'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          <div className="min-w-0">
-            <h3 className="mb-2 text-sm font-semibold text-muted">Missed sessions this week</h3>
-            <ul className="space-y-2">
-              {r.missed.map((x) => (
-                <li key={x.player.id} className="flex items-center gap-3">
-                  <span className="flex-1 truncate">{x.player.name}</span>
-                  <span className="flex gap-[3px]">{x.statuses.map((st, i) => st ? <StatusTick key={i} status={st} /> : <span key={i} className="w-[7px]" />)}</span>
-                  <span className="tnum w-12 text-right text-sm font-semibold text-st-absent">{x.came}/{x.counted}</span>
-                </li>
-              ))}
-              {!r.missed.length && <li className="text-muted">Nobody fell under the target this week.</li>}
-            </ul>
-          </div>
-        </div>
+          <div className="mt-3"><StatusKey extra={<span>(M) is a match</span>} /></div>
+        </>
       )}
     </section>
-  )
-}
-
-function Fig({ value, label, warn }) {
-  return (
-    <div>
-      <div className={`display tnum text-3xl ${warn ? 'text-st-absent' : 'text-chalk'}`}>{value}</div>
-      <div className="text-sm text-muted">{label}</div>
-    </div>
   )
 }

@@ -1,15 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  --color-court: #0C0C0C;
-  --color-panel: #161616;
-  --color-raised: #212121;
-  --color-line: #2C2C2C;
-  --color-chalk: #F2F1EE;
-  --color-muted: #8F8F8C;
-  --color-leather: #EE6A24;
-  --color-leather-dark: #D45A18;
-  --color-on-accent: #0C0C0C;
+  --color-court: #080808;
+  --color-panel: #131211;
+  --color-raised: #1D1B19;
+  --color-line: #2B2825;
+  --color-chalk: #F3F0E8;
+  --color-muted: #918B82;
+  --color-leather: #F26B1D;
+  --color-leather-dark: #D95A12;
+  --color-on-accent: #0B0907;
+  --color-jersey: #3A76EE;
+  --color-on-jersey: #FFFFFF;
+  --color-courtline: rgba(243, 240, 232, 0.11);
   --color-st-present: #2BA88F;
   --color-st-late: #C2961A;
   --color-st-absent: #E5484D;
@@ -22,12 +25,15 @@
 :root[data-theme="light"] {
   --color-court: #F1EBDD;
   --color-panel: #FAF6EC;
-  --color-raised: #E8E0CE;
-  --color-line: #DBD1BC;
+  --color-raised: #E9E1CF;
+  --color-line: #D9CEB8;
   --color-chalk: #1B1813;
-  --color-muted: #6E6656;
+  --color-muted: #6B6353;
   --color-leather: #E2601A;
   --color-leather-dark: #C9500F;
+  --color-on-accent: #120F0B;
+  --color-jersey: #1F5FD6;
+  --color-courtline: rgba(27, 24, 19, 0.13);
   --color-st-present: #0B8C6F;
   --color-st-late: #A67A08;
   --color-st-absent: #D63461;
@@ -41,17 +47,27 @@ body { @apply bg-court font-sans text-chalk antialiased; font-size: 16px; line-h
 .tnum { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
-@utility btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-[15px] font-semibold transition-colors disabled:opacity-40; }
+@utility btn { @apply inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] px-[18px] text-[15px] font-semibold transition active:scale-[0.98] disabled:opacity-40; }
 @utility btn-primary { @apply btn bg-leather text-on-accent hover:bg-leather-dark; }
 @utility btn-ghost { @apply btn border border-line text-chalk hover:bg-raised; }
+@utility btn-sm { min-height: 2.25rem; padding-inline: 0.75rem; font-size: 14px; border-radius: 8px; }
 @utility btn-danger { @apply btn border border-st-absent/50 text-st-absent hover:bg-st-absent/10; }
-@utility input { @apply min-h-11 w-full rounded-md border border-line bg-court px-3 text-[15px] text-chalk placeholder:text-muted/70 focus:border-leather focus:outline-none; }
-@utility card { @apply rounded-lg border border-line bg-panel p-4; }
+@utility input { @apply min-h-[46px] w-full rounded-[10px] border border-line bg-court px-3 text-[15px] text-chalk placeholder:text-muted/70 focus:border-leather focus:outline-none; }
+@utility card { @apply rounded-2xl border border-line bg-panel p-4; }
 @utility label { @apply mb-1.5 block text-sm font-medium text-muted; }
-@utility display { font-family: var(--font-display); @apply font-extrabold leading-none; }
+@utility display { font-family: var(--font-display); @apply font-extrabold; line-height: 0.9; letter-spacing: 0.01em; }
 
-/* Basketball pebble grain: a fine dot field for hero panels. */
-@utility pebble {
-  background-image: radial-gradient(circle, color-mix(in srgb, var(--color-line) 75%, transparent) 0.9px, transparent 1.2px);
-  background-size: 8px 8px;
+
+/* Faint court-line drawing used behind hero numbers. */
+@utility courtline { fill: none; stroke: var(--color-courtline); stroke-width: 2; }
+
+/* Outlined jersey number printed behind cards. */
+@utility watermark {
+  font-family: var(--font-display); font-weight: 800; line-height: 0.9;
+  color: transparent; -webkit-text-stroke: 1.5px var(--color-courtline); pointer-events: none;
 }
+
+@keyframes arc-draw { from { stroke-dashoffset: var(--len); } }
+@keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } }
+@keyframes sheet-side { from { transform: translateX(40px); opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }

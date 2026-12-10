@@ -74,14 +74,14 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/" element={<Gate><Home /></Gate>} />
-          <Route element={<Gate role="admin"><Layout links={adminLinks} role="Admin" /></Gate>}>
+          <Route element={<Gate role="admin"><Layout links={adminLinks} role="Signed in as admin" /></Gate>}>
             <Route path="/admin" element={<Dashboard />} />
             <Route path="/admin/mark" element={<MarkAttendance />} />
             <Route path="/admin/sessions" element={<Sessions />} />
             <Route path="/admin/players" element={<Players />} />
             <Route path="/admin/import" element={<ImportPast />} />
           </Route>
-          <Route element={<Gate role="player"><Layout links={playerLinks} role="Player" /></Gate>}>
+          <Route element={<Gate role="player"><Layout links={playerLinks} role="Signed in as player" /></Gate>}>
             <Route path="/me" element={<MyAttendance />} />
             <Route path="/team" element={<TeamView />} />
           </Route>
