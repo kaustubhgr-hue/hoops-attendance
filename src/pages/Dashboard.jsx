@@ -7,11 +7,11 @@ import { chrono, playerStats, turnoutBySession } from '../lib/stats'
 import { playerStreaks } from '../lib/streaks'
 import { addDays, localToday, parse, weekStart } from '../lib/dates'
 import { TurnoutChart } from '../components/Charts'
-import { Figures, Gauge, JerseyTile, SectionHead } from '../components/ui'
+import { SectionHead } from '../components/ui'
 import Icon from '../components/Icon'
-import WeekStrip from '../components/WeekStrip'
+import Jersey from '../components/Jersey'
+import Squad, { SortControl } from '../components/Squad'
 import WeeklyReport from '../components/WeeklyReport'
-import RosterCards, { SortControl } from '../components/RosterCards'
 import { exportAttendance } from '../lib/exportXlsx'
 
 // Share of counted marks that attended, across the sessions in one week.
@@ -24,6 +24,7 @@ function weekTurnout(sessions, attendance, from) {
 export default function Dashboard() {
   const data = useTeamData()
   const [draft, setDraft] = useState(null)
+  const [editing, setEditing] = useState(false)
   const [pdfBusy, setPdfBusy] = useState(false)
   const [sort, setSort] = useState('pct')
   const t = draft ?? data.threshold
@@ -33,8 +34,8 @@ export default function Dashboard() {
   })), [active, data.sessions, data.attendance])
 
   async function saveTarget() {
-    await supabase.from('settings').update({ threshold: t }).eq('id', 1)
-    setDraft(null); data.reload()
+    if (t !== data.threshold) await supabase.from('settings').update({ threshold: t }).eq('id', 1)
+    setDraft(null); setEditing(false); data.reload()
   }
   async function seasonReport() {
     setPdfBusy(true)
@@ -46,7 +47,7 @@ export default function Dashboard() {
 
   const withPct = rows.filter((r) => r.s.overallPct !== null)
   const avg = withPct.length ? Math.round(withPct.reduce((n, r) => n + r.s.overallPct, 0) / withPct.length) : null
-  const below = withPct.filter((r) => r.s.overallPct < t).sort((a, b) => a.s.overallPct - b.s.overallPct)
+  const below = withPct.filter((r) => r.s.overallPct < t)
   const today = localToday()
   const wk = weekStart(today)
   const thisW = weekTurnout(data.sessions, data.attendance, wk)
@@ -58,90 +59,85 @@ export default function Dashboard() {
   else if (thisW === null) headline = lastW === null ? 'No sessions marked yet this week.' : `No sessions marked yet this week. Last week’s turnout was ${lastW}%.`
   else if (lastW === null || Math.abs(thisW - lastW) < 2) headline = `Turnout is steady at ${thisW}% this week.`
   else headline = `Turnout is ${thisW > lastW ? 'up' : 'down'} ${Math.abs(thisW - lastW)} points this week, at ${thisW}%.`
-  const runs = [...rows].filter((r) => r.k.current > 0).sort((a, b) => b.k.current - a.k.current).slice(0, 4)
+  const runs = [...rows].filter((r) => r.k.current > 0).sort((a, b) => b.k.current - a.k.current).slice(0, 5)
 
   return (
     <div>
       {data.error && <p className="mb-4 text-st-absent">{data.error}</p>}
 
-      <section aria-label="Season summary" className="grid items-center gap-x-10 gap-y-2 min-[880px]:grid-cols-[minmax(0,460px)_minmax(0,1fr)]">
-        <Gauge value={avg} target={t} caption="Team average attendance, season to date" />
-        <div>
-          <div className="text-[15px] text-muted">{parse(today).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-          <h1 className="mb-2 mt-1 text-[30px] font-semibold leading-[1.15] tracking-[-0.01em]">{headline}</h1>
-          {last && <p className="text-muted">Last session: {parse(last.date).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} {last.type}, {lastT.attended} of {lastT.total} came.</p>}
-          <Figures className="my-[22px]" items={[
-            [active.length, 'Players'],
-            [data.sessions.length, 'Sessions marked'],
-            [below.length, `Below ${t}%`, below.length > 0],
-          ]} />
-          <div className="flex flex-wrap gap-2">
+      <div className="grid gap-x-14 gap-y-9 min-[1080px]:grid-cols-[330px_minmax(0,1fr)]">
+        <section aria-label="Season summary" className="flex flex-col">
+          <p className="text-[15px] text-muted">{parse(today).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <h1 className="mt-1.5 text-balance text-[30px] font-semibold leading-[1.12] tracking-[-0.025em]">{headline}</h1>
+          {last && <p className="mt-2 text-[15px] text-muted">Last was {last.type} on {parse(last.date).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}. {lastT.attended} of {lastT.total} came.</p>}
+
+          <div className="mt-7 flex items-end gap-4 min-[1080px]:mt-10 min-[1080px]:block">
+            <div className="display tnum text-[104px] leading-[0.76] min-[1080px]:text-[168px]">{avg ?? '–'}{avg !== null && <small className="text-[0.5em]">%</small>}</div>
+            <div className="min-[1080px]:mt-6">
+              <p className="font-semibold leading-snug">Team average this season</p>
+              <p className="text-[15px] text-muted">{data.sessions.length} session{data.sessions.length === 1 ? '' : 's'} marked</p>
+            </div>
+          </div>
+
+          <div className="mt-8 hidden flex-wrap gap-2 lg:flex">
             <Link to="/admin/mark" className="btn-primary"><Icon name="mark" />Mark attendance</Link>
-            <button className="btn-ghost" onClick={() => exportAttendance(data)}><Icon name="down" />Excel</button>
-            <button className="btn-ghost" onClick={seasonReport} disabled={pdfBusy}><Icon name="down" />{pdfBusy ? 'Making PDF' : 'Season PDF'}</button>
           </div>
-        </div>
-      </section>
-
-      <section className="mt-10">
-        <SectionHead title="This week" sub="Share of the squad that came to each session. Tap a day for who came." />
-        <WeekStrip sessions={data.sessions} attendance={data.attendance} from={wk} linkTo={(d) => `/admin/sessions?date=${d}`} />
-      </section>
-
-      <div className="mt-10"><WeeklyReport data={data} /></div>
-
-      <div className="mt-10 grid gap-10 min-[1080px]:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <section className="min-w-0">
-          <SectionHead title="Turnout by session" sub={`The dashed line is the ${t}% target.`} />
-          <TurnoutChart data={turnoutBySession(data.sessions, data.attendance)} threshold={t} />
         </section>
-        <section className="min-w-0">
-          <SectionHead title="Below target" sub={`The tick on each bar is ${t}%.`} />
-          <ul className="border-t border-line">
-            {below.map(({ p, s }) => (
-              <li key={p.id} className="flex min-h-[60px] items-center gap-3 border-b border-line px-1 py-2">
-                <JerseyTile number={p.jersey_number} name={p.name} size="sm" />
-                <span className="min-w-0 flex-1">
-                  <b className="block truncate font-semibold">{p.name}</b>
-                  <span className="relative mt-1.5 block h-1.5 rounded-full bg-line">
-                    <span className="absolute inset-y-0 left-0 rounded-full bg-st-absent" style={{ width: `${s.overallPct}%` }} />
-                    <span className="absolute -top-1 h-3.5 w-0.5 rounded-sm bg-chalk" style={{ left: `${t}%` }} />
-                  </span>
-                </span>
-                <span className="display tnum text-[30px] text-st-absent">{s.overallPct}%</span>
-              </li>
-            ))}
-            {!below.length && <li className="border-b border-line py-3.5 text-muted">Everyone is on target.</li>}
-          </ul>
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-            <label htmlFor="target" className="text-muted">Target</label>
-            <input id="target" type="number" min={0} max={100} className="input min-h-9 w-20"
-              value={t} onChange={(e) => setDraft(Math.max(0, Math.min(100, Number(e.target.value))))} />
-            <span className="text-muted">%</span>
-            {draft !== null && draft !== data.threshold && <button className="btn-ghost btn-sm" onClick={saveTarget}>Save target</button>}
-          </div>
+
+        <section className="min-w-0" aria-label="Squad">
+          <SectionHead title="Squad"
+            sub={below.length ? `${below.length} of ${withPct.length} below the ${t}% line` : withPct.length ? `Everyone is on or above the ${t}% line` : 'Jerseys fill up as sessions are marked'}
+            aside={editing ? (
+              <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); saveTarget() }}>
+                <label htmlFor="target" className="text-sm text-muted">Target %</label>
+                <input id="target" type="number" min={0} max={100} autoFocus className="input min-h-10 w-[76px]"
+                  value={t} onChange={(e) => setDraft(Math.max(0, Math.min(100, Number(e.target.value))))} />
+                <button className="btn-ghost btn-sm">Save</button>
+              </form>
+            ) : (
+              <button className="btn-ghost btn-sm" onClick={() => setEditing(true)}>
+                <span aria-hidden className="w-4 border-t-2 border-chalk/70" />Target {t}%<Icon name="edit" className="h-4 w-4 text-muted" />
+              </button>
+            )} />
+          <SortControl value={sort} onChange={setSort} className="mb-7 w-full sm:w-auto" />
+          <Squad data={data} players={active} target={t} sort={sort} />
         </section>
       </div>
 
-      {!!runs.length && (
-        <section className="mt-10">
-          <SectionHead title="Longest current runs" sub="Sessions in a row without a miss. Excused doesn’t break a run." />
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
-            {runs.map(({ p, k }) => (
-              <div key={p.id} className="rounded-xl bg-panel p-3.5">
-                <div className="display tnum text-[54px]">{k.current}<small className="ml-1 text-xl text-muted">in a row</small></div>
-                <b className="mt-2 block font-semibold">{p.name}</b>
-                <span className="text-[13px] text-muted">Best run {k.best}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      <div className="mt-14 grid gap-x-10 gap-y-12 min-[1080px]:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        <WeeklyReport data={data} linkTo={(d) => `/admin/sessions?date=${d}`} />
 
-      <section className="mt-10">
-        <SectionHead title="Roster" sub="Tap a player for their card." aside={<SortControl value={sort} onChange={setSort} />} />
-        <RosterCards data={data} players={active} sort={sort} />
-      </section>
+        <div className="min-w-0 space-y-12">
+          <section>
+            <SectionHead title="Turnout" sub={`Last ${Math.min(24, data.sessions.length)} sessions against the ${t}% line.`} />
+            <TurnoutChart data={turnoutBySession(data.sessions, data.attendance)} threshold={t} />
+          </section>
+
+          {!!runs.length && (
+            <section>
+              <SectionHead title="Longest runs" sub="In a row without a miss. Excused doesn’t break a run." />
+              <ul>
+                {runs.map(({ p, k }) => (
+                  <li key={p.id} className="flex items-center gap-3.5 border-t border-line py-2.5">
+                    <Jersey player={p} className="h-auto w-8" />
+                    <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
+                    <span className="text-sm text-muted">best {k.best}</span>
+                    <span className="display tnum w-9 text-right text-[28px]">{k.current}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section>
+            <SectionHead title="Season downloads" />
+            <div className="grid grid-cols-2 gap-2">
+              <button className="btn-ghost" onClick={() => exportAttendance(data)}><Icon name="down" />Excel</button>
+              <button className="btn-ghost" onClick={seasonReport} disabled={pdfBusy}><Icon name="down" />{pdfBusy ? 'Making PDF' : 'PDF'}</button>
+            </div>
+          </section>
+        </div>
+      </div>
     </div>
   )
 }

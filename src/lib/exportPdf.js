@@ -5,7 +5,7 @@ import { playerBadges, mostImproved } from './streaks'
 import { fmtRange } from './dates'
 
 const INK = [27, 24, 19], MUTED = [110, 102, 86], LINE = [219, 209, 188], ORANGE = [226, 96, 26]
-const ST = { present: [11, 140, 111], late: [166, 122, 8], absent: [214, 52, 97], excused: [90, 94, 216] }
+const ST = { present: [31, 95, 214], late: [166, 122, 8], absent: [214, 52, 97], excused: [102, 95, 80] }
 const TEAM = 'CHRIST BYC BASKETBALL'
 
 async function load() {

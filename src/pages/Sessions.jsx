@@ -3,9 +3,9 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useTeamData } from '../lib/useTeamData'
-import { fmtDate, turnoutBySession } from '../lib/stats'
+import { fmtDate, STATUSES, STATUS_LABEL, turnoutBySession } from '../lib/stats'
 import Calendar from '../components/Calendar'
-import { PageTitle, Segmented } from '../components/ui'
+import { PageTitle, Segmented, StatusTick } from '../components/ui'
 
 export default function Sessions() {
   const data = useTeamData()
@@ -23,40 +23,39 @@ export default function Sessions() {
   const turnout = new Map(turnoutBySession(data.sessions, data.attendance).map((t) => [t.session.id, t]))
   return (
     <div>
-      <PageTitle sub="Tap a day to see who came." aside={<Segmented label="View" value={view} onChange={setView} options={[['calendar', 'Calendar'], ['list', 'List']]} />}>Sessions</PageTitle>
+      <PageTitle sub={view === 'calendar' ? 'Tap a day to see who came.' : 'Newest first.'} aside={<Segmented label="View" value={view} onChange={setView} options={[['calendar', 'Calendar'], ['list', 'List']]} />}>Sessions</PageTitle>
       {view === 'calendar' ? <Calendar {...data} admin initialDate={params.get('date') ?? undefined} /> : (
-        <div className="overflow-x-auto border-t border-line">
-          <table className="w-full border-collapse text-[15px]">
-            <thead>
-              <tr className="border-b border-line text-left text-[13px] text-muted">
-                <th className="px-2 py-2.5 font-semibold">Date</th><th className="px-2 py-2.5 font-semibold">Type</th>
-                <th className="px-2 py-2.5 font-semibold">Present / Late / Absent / Excused</th><th className="px-2 py-2.5 font-semibold">Notes</th>
-                <th className="px-2 py-2.5 text-right font-semibold">Turnout</th><th />
-              </tr>
-            </thead>
-            <tbody>
-              {data.sessions.map((s) => {
-                const marks = data.attendance.filter((a) => a.session_id === s.id)
-                const n = (st) => marks.filter((a) => a.status === st).length
-                const t = turnout.get(s.id)
-                return (
-                  <tr key={s.id} className="border-b border-line">
-                    <td className="whitespace-nowrap px-2 py-2.5">{fmtDate(s.date)}</td>
-                    <td className={`px-2 py-2.5 capitalize ${s.type === 'match' ? 'font-semibold text-leather' : ''}`}>{s.type}</td>
-                    <td className="tnum whitespace-nowrap px-2 py-2.5">{n('present')} / {n('late')} / {n('absent')} / {n('excused')}</td>
-                    <td className="px-2 py-2.5 text-muted">{s.notes}</td>
-                    <td className="display tnum px-2 py-2.5 text-right text-[22px]">{t?.pct ?? '–'}{t?.pct == null ? '' : '%'}</td>
-                    <td className="whitespace-nowrap px-2 py-2.5 text-right">
-                      <Link className="btn-ghost btn-sm mr-2" to={`/admin/mark?date=${s.date}&type=${s.type}`}>Edit</Link>
-                      <button className="btn-danger btn-sm" onClick={() => remove(s)}>Delete</button>
-                    </td>
-                  </tr>
-                )
-              })}
-              {!data.sessions.length && <tr><td colSpan={6} className="px-3 py-8 text-center text-muted">No sessions yet.</td></tr>}
-            </tbody>
-          </table>
-        </div>
+        <ul>
+          {data.sessions.map((s) => {
+            const marks = data.attendance.filter((a) => a.session_id === s.id)
+            const n = (st) => marks.filter((a) => a.status === st).length
+            const t = turnout.get(s.id)
+            return (
+              <li key={s.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-3 border-t border-line py-4 md:grid-cols-[minmax(0,1fr)_auto_84px_auto]">
+                <div className="min-w-0">
+                  <div className="font-semibold">{fmtDate(s.date)}</div>
+                  <div className="flex items-center gap-2 text-[15px] text-muted">
+                    <i className={`h-2.5 w-2.5 shrink-0 rounded-full ${s.type === 'match' ? 'bg-leather' : 'bg-jersey'}`} />
+                    <span className="truncate"><span className="capitalize">{s.type}</span>{s.notes ? `, ${s.notes}` : ''}</span>
+                  </div>
+                </div>
+                <div className="display tnum text-right text-[32px] md:order-2">{t?.pct ?? '–'}{t?.pct == null ? '' : <small className="text-[0.6em]">%</small>}</div>
+                <div className="tnum flex gap-4 text-[15px] font-medium md:order-1">
+                  {STATUSES.map((st) => (
+                    <span key={st} className="flex items-center gap-1.5" title={STATUS_LABEL[st]}>
+                      <StatusTick status={st} className="h-3.5 items-center" /><span className="sr-only">{STATUS_LABEL[st]}</span>{n(st)}
+                    </span>
+                  ))}
+                </div>
+                <div className="-mr-3.5 flex justify-end md:order-3 md:mr-0">
+                  <Link className="btn-sm inline-flex items-center font-semibold hover:bg-raised" to={`/admin/mark?date=${s.date}&type=${s.type}`}>Edit</Link>
+                  <button className="btn-danger btn-sm" onClick={() => remove(s)}>Delete</button>
+                </div>
+              </li>
+            )
+          })}
+          {!data.sessions.length && <li className="py-8 text-muted">No sessions yet. Mark the first one and it shows up here.</li>}
+        </ul>
       )}
     </div>
   )

@@ -3,6 +3,8 @@ import { useState } from 'react'
 import * as XLSX from 'xlsx'
 import { supabase } from '../lib/supabase'
 import { useTeamData } from '../lib/useTeamData'
+import Icon from '../components/Icon'
+import { PageTitle } from '../components/ui'
 
 const norm = (s) => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
 
@@ -74,21 +76,23 @@ export default function ImportPast() {
   const valid = rows?.filter((r) => !r.problem && (r.player || r.create)).length ?? 0
   if (data.loading) return <PageSkeleton />
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="display text-4xl tracking-wide">Past data</h1>
-        <p className="text-sm text-muted">Upload each player's totals so far, e.g. 40 attended out of 62. They're added to everything you mark in this app.</p>
-      </div>
+    <div className="space-y-6">
+      <PageTitle sub="Bring in each player’s totals from before this app, like 40 out of 62.">Past data</PageTitle>
 
-      <ol className="card space-y-3 text-sm">
-        <li><b>1.</b> Download the template. It already lists your players.{' '}
-          <button className="btn-ghost ml-2" onClick={downloadTemplate}>Download template</button></li>
-        <li><b>2.</b> Fill in <b>Attended</b> and <b>Total</b> for each player (or write <code>40/62</code> in the Attended column). Excel or CSV both work.</li>
-        <li><b>3.</b> Upload it, check the preview, confirm.{' '}
-          <label className="btn-primary ml-2 cursor-pointer">
-            Upload file<input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={onFile} onClick={(e) => { e.target.value = '' }} />
+      <ol className="grid gap-3 lg:grid-cols-3">
+        <li className="card flex flex-col gap-4">
+          <div><h2 className="font-semibold">1. Get the template</h2><p className="mt-1 text-[15px] text-muted">It already lists your players.</p></div>
+          <button className="btn-ghost mt-auto" onClick={downloadTemplate}><Icon name="down" />Download template</button>
+        </li>
+        <li className="card">
+          <h2 className="font-semibold">2. Fill it in</h2>
+          <p className="mt-1 text-[15px] text-muted">Put numbers under Attended and Total, or write 40/62 under Attended. Excel and CSV both work.</p>
+        </li>
+        <li className="card flex flex-col gap-4">
+          <div><h2 className="font-semibold">3. Upload and check</h2><p className="mt-1 text-[15px] text-muted">{fileName || 'You see a preview before anything is saved.'}</p></div>
+          <label className="btn-primary mt-auto cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-leather">
+            <Icon name="upload" />Upload file<input type="file" accept=".xlsx,.xls,.csv" className="sr-only" onChange={onFile} onClick={(e) => { e.target.value = '' }} />
           </label>
-          {fileName && <span className="ml-2 text-muted">{fileName}</span>}
         </li>
       </ol>
 
@@ -96,7 +100,7 @@ export default function ImportPast() {
 
       {rows && (
         <div className="space-y-3">
-          <div className="overflow-x-auto rounded-lg border border-line bg-panel">
+          <div className="overflow-x-auto rounded-[20px] bg-panel">
             <table className="w-full text-sm">
               <thead className="bg-raised text-left text-sm text-muted">
                 <tr><th className="px-3 py-2">Name</th><th className="px-3 py-2">Now</th><th className="px-3 py-2">New</th><th className="px-3 py-2">Result</th></tr>

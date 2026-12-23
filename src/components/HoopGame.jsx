@@ -177,7 +177,7 @@ export default function HoopGame({ className = '' }) {
         ctx.globalAlpha = 1
       }
       if (s.shots === 0 && s.state === 'ready') {
-        ctx.fillStyle = c.muted; ctx.font = '500 13px Barlow, sans-serif'; ctx.textAlign = 'left'
+        ctx.fillStyle = c.muted; ctx.font = '500 13px "Instrument Sans Variable", sans-serif'; ctx.textAlign = 'left'
         ctx.fillText('Drag back from the ball, let go to shoot', 16, 24)
       }
     }

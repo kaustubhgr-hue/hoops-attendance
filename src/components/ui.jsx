@@ -1,44 +1,29 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Icon from './Icon'
 import { STATUS_LABEL, STATUS_VAR, chrono, shortDate } from '../lib/stats'
 
-export const JERSEY_PATH = 'M16 4 L24 4 Q32 15 40 4 L48 4 Q50 18 58 22 L58 66 Q58 70 54 70 L10 70 Q6 70 6 66 L6 22 Q14 18 16 4 Z'
-
-// A small jersey with the player's number (or initials when there's no number).
-export function JerseyTile({ number, name, size = 'md' }) {
-  const w = size === 'lg' ? 52 : size === 'sm' ? 34 : 40
-  const initials = name.split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase()
-  const label = number ?? initials
-  return (
-    <span aria-hidden className="grid shrink-0 place-items-center" style={{ width: w, height: w * 1.1 }}>
-      <svg viewBox="0 0 64 72" className="h-full w-full">
-        <path d={JERSEY_PATH} fill="var(--color-raised)" stroke="var(--color-line)" strokeWidth="1.5" />
-        <text x="32" y="52" textAnchor="middle" fill="var(--color-chalk)" fontFamily="var(--font-display)" fontWeight="800"
-          fontSize={String(label).length > 1 ? 26 : 30}>{label}</text>
-      </svg>
-    </span>
-  )
-}
-
-// One tick per session. Shape backs up colour: present full, late short, absent full, excused hollow.
-export function StatusTick({ status, title }) {
+// One mark per session. Height is how much they were there: present full, late shorter, absent a dot, excused a hollow dot.
+export function StatusTick({ status, title, className = 'h-5 items-end' }) {
   const color = STATUS_VAR[status]
-  const style = status === 'excused'
-    ? { height: '100%', border: `1.5px solid ${color}` }
-    : { height: status === 'late' ? '55%' : '100%', background: color }
+  const style = {
+    present: { height: '100%', background: color },
+    late: { height: '58%', background: color },
+    absent: { height: 7, background: color },
+    excused: { height: 7, border: `1.5px solid ${color}` },
+  }[status]
   return (
-    <span title={title} className="flex h-5 w-1.5 shrink-0 items-end">
-      <span className="block w-full rounded-[2px]" style={style} />
+    <span title={title} className={`flex w-[7px] shrink-0 ${className}`}>
+      <span className="block w-full rounded-full" style={style} />
     </span>
   )
 }
 
-export function SeasonStrip({ playerId, sessions, attendance, limit = 16 }) {
+export function SeasonStrip({ playerId, sessions, attendance, limit = 24 }) {
   const mine = new Map(attendance.filter((a) => a.player_id === playerId).map((a) => [a.session_id, a.status]))
   const marked = chrono(sessions).filter((s) => mine.has(s.id)).slice(-limit)
-  if (!marked.length) return <span className="text-sm text-muted">No sessions yet</span>
+  if (!marked.length) return null
   return (
-    <div className="flex items-end gap-[3px]" role="img"
+    <div className="flex items-end gap-[5px]" role="img"
       aria-label={`Last ${marked.length} sessions: ${marked.map((s) => STATUS_LABEL[mine.get(s.id)]).join(', ')}`}>
       {marked.map((s) => (
         <StatusTick key={s.id} status={mine.get(s.id)} title={`${shortDate(s.date)}, ${s.type}: ${STATUS_LABEL[mine.get(s.id)]}`} />
@@ -47,32 +32,33 @@ export function SeasonStrip({ playerId, sessions, attendance, limit = 16 }) {
   )
 }
 
-export function StatusKey({ extra }) {
+export function StatusKey() {
   return (
-    <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
+    <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] text-muted">
       {Object.keys(STATUS_LABEL).map((s) => (
-        <span key={s} className="flex items-end gap-1.5"><span className="flex h-3.5"><StatusTick status={s} /></span>{STATUS_LABEL[s]}</span>
+        <span key={s} className="flex items-center gap-1.5"><StatusTick status={s} className="h-3.5 items-center" />{STATUS_LABEL[s]}</span>
       ))}
-      {extra}
     </div>
   )
 }
 
-export function Pct({ value, threshold, className = '' }) {
-  const low = value !== null && value < threshold
+// Key for practice and match marks.
+export function TypeKey({ children }) {
   return (
-    <span className={`display tnum ${low ? 'text-st-absent' : 'text-chalk'} ${className}`}>
-      {value === null ? '–' : value}<span className="text-[0.45em] text-muted">{value === null ? '' : '%'}</span>
-    </span>
+    <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] text-muted">
+      <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-jersey" />Practice</span>
+      <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-full bg-leather" />Match</span>
+      {children}
+    </div>
   )
 }
 
 export function Segmented({ options, value, onChange, className = '', label }) {
   return (
-    <div className={`inline-grid grid-flow-col gap-0.5 rounded-[10px] bg-raised p-[3px] ${className}`} role="radiogroup" aria-label={label}>
+    <div className={`inline-grid auto-cols-fr grid-flow-col rounded-xl bg-raised p-1 ${className}`} role="radiogroup" aria-label={label}>
       {options.map(([v, text]) => (
         <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)}
-          className={`min-h-9 rounded-lg px-3.5 text-sm font-semibold ${value === v ? 'bg-chalk text-court' : 'text-muted hover:text-chalk'}`}>
+          className={`min-h-10 rounded-[9px] px-3.5 text-sm font-semibold transition-colors ${value === v ? 'bg-chalk text-court' : 'text-muted hover:text-chalk'}`}>
           {text}
         </button>
       ))}
@@ -82,22 +68,22 @@ export function Segmented({ options, value, onChange, className = '', label }) {
 
 export function PageTitle({ children, sub, aside }) {
   return (
-    <div className="mb-[22px] flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-      <div>
-        <h1 className="display text-[46px]">{children}</h1>
-        {sub && <p className="mt-1.5 text-muted">{sub}</p>}
+    <div className="mb-7">
+      <div className="flex min-h-12 items-center justify-between gap-4">
+        <h1 className="text-[32px] font-semibold leading-[1.1] tracking-[-0.025em]">{children}</h1>
+        {aside}
       </div>
-      {aside}
+      {sub && <p className="mt-1 text-muted">{sub}</p>}
     </div>
   )
 }
 
 export function SectionHead({ title, sub, aside }) {
   return (
-    <div className="mb-3.5 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 className="text-lg font-semibold">{title}</h2>
-        {sub && <p className="mt-0.5 text-sm text-muted">{sub}</p>}
+        <h2 className="text-xl font-semibold tracking-[-0.015em]">{title}</h2>
+        {sub && <p className="mt-0.5 text-[15px] text-muted">{sub}</p>}
       </div>
       {aside}
     </div>
@@ -106,80 +92,72 @@ export function SectionHead({ title, sub, aside }) {
 
 export function Badge({ badge }) {
   return (
-    <span title={badge.detail}
-      className="inline-flex items-center gap-2 rounded-full border border-leather/50 py-1.5 pl-2 pr-3 text-sm font-semibold text-chalk">
+    <span title={badge.detail} className="inline-flex items-center gap-2 rounded-full bg-raised py-2 pl-2.5 pr-3.5 text-sm font-semibold">
       <span className="text-leather"><Icon name={badge.icon} className="h-[18px] w-[18px]" /></span>{badge.title}
     </span>
   )
 }
 
-// Three figures in a ruled row.
-export function Figures({ items, className = '' }) {
+// A date with a ring around it per session: how far the ring goes round is the turnout.
+export function DayRing({ day, sessions = [], today = false, selected = false }) {
   return (
-    <div className={`grid border-y border-line ${className}`} style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
-      {items.map(([value, label, warn], i) => (
-        <div key={label} className={`min-w-0 pb-3 pt-3.5 ${i ? `border-l border-line ${items.length > 3 ? 'pl-2.5 sm:pl-4' : 'pl-4'}` : ''}`}>
-          <div className={`display tnum ${items.length > 3 ? 'text-[32px] sm:text-[44px]' : 'text-[44px]'} ${warn ? 'text-st-absent' : ''}`}>{value}</div>
-          <span className={`mt-1 block text-muted ${items.length > 3 ? 'text-[13px] sm:text-sm' : 'text-sm'}`}>{label}</span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-// The team average drawn as the three-point line: the arc fills to the percentage, the tick is the target.
-export function Gauge({ value, target, caption }) {
-  const R = 170, cx = 200, cy = 222, len = Math.PI * R
-  const at = (f, r) => { const a = Math.PI - Math.PI * f; return [cx + r * Math.cos(a), cy - r * Math.sin(a)] }
-  const t = Math.max(0, Math.min(100, target)) / 100
-  const [t1x, t1y] = at(t, R - 15), [t2x, t2y] = at(t, R + 15), [lx, ly] = at(t, R + 34)
-  const v = value ?? 0
-  const arc = `M${cx - R} ${cy} A${R} ${R} 0 0 1 ${cx + R} ${cy}`
-  return (
-    <div className="mx-auto w-full max-w-[460px]">
-      <svg viewBox="0 0 400 236" className="block h-auto w-full overflow-visible" role="img"
-        aria-label={`${caption}: ${value ?? 'no data'}${value === null ? '' : ' percent'}. Target ${target} percent.`}>
-        <line className="courtline" x1="0" y1={cy} x2="400" y2={cy} />
-        <rect className="courtline" x="140" y="92" width="120" height={cy - 92} />
-        <path className="courtline" d="M140 92 A60 60 0 0 1 260 92" />
-        <path d={arc} fill="none" stroke="var(--color-line)" strokeWidth="14" strokeLinecap="round" />
-        {value !== null && (
-          <path d={arc} fill="none" stroke="var(--color-leather)" strokeWidth="14" strokeLinecap="round"
-            className="motion-safe:animate-[arc-draw_1.1s_cubic-bezier(.2,.7,.2,1)_both_.15s]"
-            style={{ strokeDasharray: len, strokeDashoffset: len * (1 - v / 100), '--len': len }} />
-        )}
-        <line x1={t1x} y1={t1y} x2={t2x} y2={t2y} stroke="var(--color-chalk)" strokeWidth="3" strokeLinecap="round" />
-        <text x={lx} y={ly + 4} textAnchor={lx > cx ? 'start' : 'end'} fill="var(--color-muted)" fontSize="14" fontWeight="600">Target {target}%</text>
-        <text x={cx} y={cy - 14} textAnchor="middle" fill="var(--color-chalk)" fontFamily="var(--font-display)" fontWeight="800" fontSize="118"
-          className="tnum" style={{ paintOrder: 'stroke' }} stroke="var(--color-court)" strokeWidth="14" strokeLinejoin="round">
-          {value ?? '–'}{value !== null && <tspan fontSize="52" fill="var(--color-muted)">%</tspan>}
-        </text>
+    <span className={`relative grid h-11 w-11 place-items-center rounded-full ${selected ? 'bg-raised' : ''}`}>
+      <svg viewBox="0 0 44 44" aria-hidden className="absolute inset-0 -rotate-90">
+        {sessions.slice(0, 2).map((s, i) => {
+          const r = 20 - i * 4.5, len = 2 * Math.PI * r
+          return (
+            <g key={i} fill="none" strokeWidth="3">
+              <circle cx="22" cy="22" r={r} stroke="var(--color-line)" />
+              {!!s.pct && <circle cx="22" cy="22" r={r} strokeLinecap="round" stroke={s.type === 'match' ? 'var(--color-leather)' : 'var(--color-jersey)'}
+                strokeDasharray={`${(len * s.pct) / 100} ${len}`} />}
+            </g>
+          )
+        })}
       </svg>
-      <div className="mt-1.5 text-center text-muted">{caption}</div>
-    </div>
+      <span className={`tnum relative text-[15px] font-semibold ${sessions.length || today || selected ? 'text-chalk' : 'text-muted'}`}>{day}</span>
+      {today && <span className="absolute bottom-[7px] h-1 w-1 rounded-full bg-chalk" />}
+    </span>
   )
 }
 
-// Bottom sheet on phones, side panel on laptops.
-export function Sheet({ label, onClose, actions, children }) {
+// Bottom sheet on phones (drag the handle down to close), floating side panel on laptops.
+export function Sheet({ label, onClose, children }) {
+  const [drag, setDrag] = useState(0)
+  const [before] = useState(() => document.activeElement) // read before autoFocus moves it
+  const start = useRef(null)
+  const panel = useRef(null)
+  const close = useRef(onClose)
+  useEffect(() => { close.current = onClose })
   useEffect(() => {
-    const key = (e) => { if (e.key === 'Escape') onClose() }
+    const key = (e) => {
+      if (e.key === 'Escape') close.current()
+      if (e.key !== 'Tab') return
+      const f = [...panel.current.querySelectorAll('button, a[href], input')].filter((x) => !x.disabled)
+      if (e.shiftKey ? document.activeElement === f[0] : document.activeElement === f.at(-1)) {
+        e.preventDefault(); (e.shiftKey ? f.at(-1) : f[0]).focus()
+      }
+    }
+    if (!panel.current.contains(document.activeElement)) panel.current.querySelector('button').focus()
     document.addEventListener('keydown', key)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    return () => { document.removeEventListener('keydown', key); document.body.style.overflow = prev }
-  }, [onClose])
+    return () => { document.removeEventListener('keydown', key); document.body.style.overflow = prev; before?.focus?.({ preventScroll: true }) }
+  }, [before])
+  const end = () => { if (drag > 110) onClose(); start.current = null; setDrag(0) }
   return (
     <>
-      <div className="fixed inset-0 z-40 bg-black/55 motion-safe:animate-[fade-in_.2s_both]" onClick={onClose} />
-      <div role="dialog" aria-modal="true" aria-label={label}
-        className="fixed inset-x-0 bottom-0 z-[41] max-h-[92vh] overflow-auto rounded-t-[20px] border-t border-line bg-court px-[18px] pb-8 pt-2.5 motion-safe:animate-[sheet-up_.28s_cubic-bezier(.2,.8,.2,1)_both] md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-[560px] md:rounded-none md:border-l md:border-t-0 md:px-7 md:pt-[22px] md:motion-safe:animate-[sheet-side_.28s_cubic-bezier(.2,.8,.2,1)_both]">
-        <div className="mx-auto mb-2 h-[5px] w-11 rounded-full bg-line md:hidden" />
-        <div className="mb-3 flex justify-end gap-2">
-          {actions}
-          <button autoFocus className="btn-ghost btn-sm w-10 px-0" onClick={onClose} aria-label="Close"><Icon name="x" /></button>
+      <div className="fixed inset-0 z-40 bg-black/65 motion-safe:animate-[fade-in_.2s_both]" onClick={onClose} />
+      <div ref={panel} role="dialog" aria-modal="true" aria-label={label}
+        style={drag ? { transform: `translateY(${drag}px)`, transition: 'none' } : undefined}
+        className="fixed inset-x-0 bottom-0 z-[41] flex max-h-[92dvh] flex-col rounded-t-[26px] bg-panel transition-transform motion-safe:animate-[sheet-up_.32s_cubic-bezier(.2,.8,.2,1)_backwards] md:inset-y-3 md:left-auto md:right-3 md:max-h-none md:w-[520px] md:rounded-[26px] md:motion-safe:animate-[sheet-side_.28s_cubic-bezier(.2,.8,.2,1)_backwards]">
+        <div className="relative flex h-14 shrink-0 touch-none items-center justify-end pr-2.5"
+          onPointerDown={(e) => { if (e.pointerType === 'touch' && !e.target.closest('button')) { start.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId) } }}
+          onPointerMove={(e) => { if (start.current !== null) setDrag(Math.max(0, e.clientY - start.current)) }}
+          onPointerUp={end} onPointerCancel={end}>
+          <span className="absolute left-1/2 top-2.5 h-[5px] w-10 -translate-x-1/2 rounded-full bg-line md:hidden" />
+          <button autoFocus className="btn-icon" onClick={onClose} aria-label="Close"><Icon name="x" /></button>
         </div>
-        {children}
+        <div className="overflow-y-auto overscroll-contain px-5 pb-[calc(2rem+env(safe-area-inset-bottom))] md:px-8">{children}</div>
       </div>
     </>
   )

@@ -2,7 +2,9 @@ import PageSkeleton from '../components/Skeleton'
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useTeamData } from '../lib/useTeamData'
-import { JerseyTile, PageTitle, Segmented } from '../components/ui'
+import Icon from '../components/Icon'
+import Jersey from '../components/Jersey'
+import { PageTitle, Segmented, Sheet } from '../components/ui'
 
 const blank = { name: '', jersey_number: '', position: '', email: '', prior_attended: 0, prior_total: 0 }
 
@@ -17,38 +19,47 @@ function clean(f) {
   }
 }
 
-function PlayerForm({ initial, onSave, onCancel, submitLabel }) {
+function Field({ label, className = '', ...props }) {
+  return <label className={`block ${className}`}><span className="label">{label}</span><input className="input" {...props} /></label>
+}
+
+function PlayerForm({ initial, onSave, keepOpen = false, submitLabel, children }) {
   const [f, setF] = useState(initial)
   const [err, setErr] = useState(null)
+  const [added, setAdded] = useState(null)
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   async function submit(e) {
     e.preventDefault()
     const c = clean(f)
+    setAdded(null)
     if (c.prior_attended > c.prior_total) return setErr('Past attended can’t be more than past total.')
     const error = await onSave(c)
     if (error) setErr(error.message.includes('duplicate') ? 'That email is already used by another player.' : error.message)
-    else { setErr(null); if (!onCancel) setF(blank) }
+    else { setErr(null); if (keepOpen) { setF(blank); setAdded(c.name) } }
   }
   return (
-    <form onSubmit={submit} className="grid grid-cols-2 gap-3 sm:grid-cols-6">
-      <div className="col-span-2"><label className="label">Name *</label><input className="input" required value={f.name} onChange={set('name')} /></div>
-      <div><label className="label">Jersey #</label><input className="input" type="number" min={0} value={f.jersey_number ?? ''} onChange={set('jersey_number')} /></div>
-      <div><label className="label">Position</label><input className="input" value={f.position ?? ''} placeholder="PG, SF…" onChange={set('position')} /></div>
-      <div className="col-span-2"><label className="label">Login email</label><input className="input" type="email" value={f.email ?? ''} onChange={set('email')} /></div>
-      <div><label className="label">Past attended</label><input className="input" type="number" min={0} value={f.prior_attended} onChange={set('prior_attended')} /></div>
-      <div><label className="label">Past total</label><input className="input" type="number" min={0} value={f.prior_total} onChange={set('prior_total')} /></div>
-      <div className="col-span-2 flex flex-wrap items-end gap-2 sm:col-span-4">
-        <button className="btn-primary">{submitLabel}</button>
-        {onCancel && <button type="button" className="btn-ghost" onClick={onCancel}>Cancel</button>}
-        {err && <span className="text-sm text-st-absent">{err}</span>}
+    <form onSubmit={submit} className="grid grid-cols-2 gap-x-3 gap-y-4">
+      <Field label="Name" className="col-span-2" required value={f.name} onChange={set('name')} />
+      <Field label="Jersey number" type="number" min={0} inputMode="numeric" value={f.jersey_number ?? ''} onChange={set('jersey_number')} />
+      <Field label="Position" value={f.position ?? ''} placeholder="PG, SF" onChange={set('position')} />
+      <div className="col-span-2">
+        <Field label="Login email" type="email" value={f.email ?? ''} onChange={set('email')} />
+        <p className="mt-1.5 text-sm text-muted">They create their own account on the login page with this email.</p>
       </div>
+      <Field label="Past attended" type="number" min={0} inputMode="numeric" value={f.prior_attended} onChange={set('prior_attended')} />
+      <Field label="Past total" type="number" min={0} inputMode="numeric" value={f.prior_total} onChange={set('prior_total')} />
+      <p className="col-span-2 -mt-2.5 text-sm text-muted">Sessions from earlier in the season, before this app.</p>
+      {err && <p role="alert" className="col-span-2 text-st-absent">{err}</p>}
+      {added && <p role="status" className="col-span-2 font-medium">{added} is on the roster. Add another, or close this.</p>}
+      <button className="btn-primary col-span-2 mt-1 min-h-12">{submitLabel}</button>
+      {children}
     </form>
   )
 }
 
 export default function Players() {
   const data = useTeamData()
-  const [editing, setEditing] = useState(null)
+  const [editing, setEditing] = useState(null) // a player id, or 'new'
   const [showArchived, setShowArchived] = useState(false)
 
   async function add(c) {
@@ -64,53 +75,54 @@ export default function Players() {
   async function setActive(p, active) {
     if (!active && !confirm(`Remove ${p.name} from the team? Their attendance history is kept and you can restore them later.`)) return
     await supabase.from('players').update({ active }).eq('id', p.id)
+    setEditing(null)
     data.reload()
   }
 
   const list = data.players.filter((p) => p.active !== showArchived)
+  const edited = data.players.find((p) => p.id === editing)
   if (data.loading) return <PageSkeleton />
   return (
-    <div className="space-y-6">
-      <PageTitle sub="Add players, fix their details, or take them off the roster.">Players</PageTitle>
-      <div className="card">
-        <h2 className="mb-3 text-xl font-semibold">Add a player</h2>
-        <PlayerForm initial={blank} onSave={add} submitLabel="Add player" />
-        <p className="mt-3 text-sm text-muted">
-          The player creates their own account on the login page with this email. Past attended/total = sessions from earlier in the season (before this app).
-        </p>
-      </div>
+    <div>
+      <PageTitle aside={<button className="btn-primary" onClick={() => setEditing('new')}><Icon name="plus" />Add player</button>}>Players</PageTitle>
 
-      <Segmented value={showArchived ? 'removed' : 'active'} onChange={(v) => setShowArchived(v === 'removed')}
+      <Segmented label="Show" className="mb-4 w-full sm:w-auto" value={showArchived ? 'removed' : 'active'} onChange={(v) => setShowArchived(v === 'removed')}
         options={[['active', `On roster (${data.players.filter((p) => p.active).length})`], ['removed', `Removed (${data.players.filter((p) => !p.active).length})`]]} />
 
-      <div className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
+      <ul>
         {list.map((p) => (
-          <div key={p.id} className="px-4 py-3">
-            {editing === p.id ? (
-              <PlayerForm initial={p} onSave={(c) => update(p.id, c)} onCancel={() => setEditing(null)} submitLabel="Save" />
-            ) : (
-              <div className="flex flex-wrap items-center gap-3">
-                <JerseyTile number={p.jersey_number} name={p.name} />
-                <div className="min-w-0 flex-1">
-                  <div className="font-semibold">{p.name}{p.position && <span className="ml-2 font-normal text-muted">{p.position}</span>}</div>
-                  <div className="truncate text-sm text-muted">{p.email || 'No login email'}</div>
-                  <div className="text-sm">
-                    {p.user_id ? <span className="text-st-present">Signed up</span> : <span className="text-muted">Hasn’t signed up yet</span>}
-                    {p.prior_total > 0 && <span className="text-muted">, earlier this season {p.prior_attended} of {p.prior_total}</span>}
-                  </div>
-                </div>
-                <div className="flex w-full gap-2 sm:w-auto">
-                  <button className="btn-ghost btn-sm" onClick={() => setEditing(p.id)}>Edit</button>
-                  {p.active
-                    ? <button className="btn-danger btn-sm" onClick={() => setActive(p, false)}>Remove</button>
-                    : <button className="btn-ghost btn-sm" onClick={() => setActive(p, true)}>Restore</button>}
-                </div>
+          <li key={p.id} className="flex items-center gap-4 border-b border-line py-3.5">
+            <Jersey player={p} className="h-auto w-11 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-semibold">{p.name}{p.position && <span className="ml-2 font-normal text-muted">{p.position}</span>}</div>
+              <div className="truncate text-[15px] text-muted">{p.email || 'No login email'}</div>
+              <div className="text-[13px] text-muted">
+                {p.user_id ? <span className="font-medium text-chalk">Signed up</span> : 'Not signed up yet'}
+                {p.prior_total > 0 && `, earlier ${p.prior_attended} of ${p.prior_total}`}
               </div>
-            )}
-          </div>
+            </div>
+            {p.active
+              ? <button className="btn-ghost btn-sm" aria-label={`Edit ${p.name}`} onClick={() => setEditing(p.id)}>Edit</button>
+              : <button className="btn-ghost btn-sm" aria-label={`Restore ${p.name}`} onClick={() => setActive(p, true)}>Restore</button>}
+          </li>
         ))}
-        {!list.length && <p className="px-4 py-8 text-center text-muted">{showArchived ? 'No removed players.' : 'No players yet.'}</p>}
-      </div>
+        {!list.length && <li className="py-10 text-center text-muted">{showArchived ? 'No removed players.' : 'No players yet. Add the first one.'}</li>}
+      </ul>
+
+      {editing === 'new' && (
+        <Sheet label="Add a player" onClose={() => setEditing(null)}>
+          <h2 className="mb-5 text-2xl font-semibold tracking-[-0.02em]">Add a player</h2>
+          <PlayerForm initial={blank} onSave={add} keepOpen submitLabel="Add player" />
+        </Sheet>
+      )}
+      {edited && (
+        <Sheet label={`Edit ${edited.name}`} onClose={() => setEditing(null)}>
+          <h2 className="mb-5 text-2xl font-semibold tracking-[-0.02em]">Edit {edited.name}</h2>
+          <PlayerForm key={edited.id} initial={edited} onSave={(c) => update(edited.id, c)} submitLabel="Save changes">
+            <button type="button" className="btn-danger col-span-2" onClick={() => setActive(edited, false)}>Remove from the team</button>
+          </PlayerForm>
+        </Sheet>
+      )}
     </div>
   )
 }

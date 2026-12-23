@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { configured } from './lib/supabase'
 import { AuthProvider, useAuth } from './lib/auth'
@@ -32,6 +32,8 @@ function RouteLoader() {
     if (first.current) { first.current = false; return }
     if (!showing.current) { showing.current = true; setRun((r) => r + 1) }
   }, [pathname])
+  // Lets page animations wait until the shot is over (see .jersey-fill).
+  useLayoutEffect(() => { document.documentElement.toggleAttribute('data-shot', !!run) }, [run])
   if (!run) return null
   return <ShotLoader key={run} hold={loading} onDone={() => { showing.current = false; setRun(0) }} />
 }

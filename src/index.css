@@ -1,73 +1,74 @@
 @import "tailwindcss";
 
+/* One meaning per colour: blue = came, orange = actions and matches, red = missed or below target. */
 @theme {
-  --color-court: #080808;
-  --color-panel: #131211;
-  --color-raised: #1D1B19;
-  --color-line: #2B2825;
-  --color-chalk: #F3F0E8;
-  --color-muted: #918B82;
+  --color-court: #000000;
+  --color-panel: #0F1012;
+  --color-raised: #1C1E21;
+  --color-line: #26282C;
+  --color-chalk: #F4F4F1;
+  --color-muted: #94979E;
   --color-leather: #F26B1D;
-  --color-leather-dark: #D95A12;
+  --color-leather-dark: #FF8138;
   --color-on-accent: #0B0907;
   --color-jersey: #3A76EE;
   --color-on-jersey: #FFFFFF;
-  --color-courtline: rgba(243, 240, 232, 0.11);
-  --color-st-present: #2BA88F;
-  --color-st-late: #C2961A;
-  --color-st-absent: #E5484D;
-  --color-st-excused: #8B8FE8;
+  --color-cloth: #24262A;
+  --color-courtline: rgba(244, 244, 241, 0.13);
+  --color-st-present: #3A76EE;
+  --color-st-late: #D3A21C;
+  --color-st-absent: #F0555A;
+  --color-st-excused: #94979E;
   --font-display: "Big Shoulders Display", "Arial Narrow", sans-serif;
-  --font-sans: "Barlow", system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
 }
 
-/* Light mode: same names, new values. Status colours re-checked for contrast on cream. */
+/* Cream mode: same names, new values. */
 :root[data-theme="light"] {
-  --color-court: #F1EBDD;
-  --color-panel: #FAF6EC;
-  --color-raised: #E9E1CF;
-  --color-line: #D9CEB8;
-  --color-chalk: #1B1813;
-  --color-muted: #6B6353;
+  --color-court: #F3EDE0;
+  --color-panel: #FBF7EE;
+  --color-raised: #E8E0CF;
+  --color-line: #DCD3BF;
+  --color-chalk: #17150F;
+  --color-muted: #665F50;
   --color-leather: #E2601A;
-  --color-leather-dark: #C9500F;
+  --color-leather-dark: #CB520F;
   --color-on-accent: #120F0B;
   --color-jersey: #1F5FD6;
-  --color-courtline: rgba(27, 24, 19, 0.13);
-  --color-st-present: #0B8C6F;
+  --color-cloth: #9A917F;
+  --color-courtline: rgba(23, 21, 15, 0.14);
+  --color-st-present: #1F5FD6;
   --color-st-late: #A67A08;
-  --color-st-absent: #D63461;
-  --color-st-excused: #5A5ED8;
+  --color-st-absent: #C92F45;
+  --color-st-excused: #665F50;
 }
 
 html { color-scheme: dark; }
 :root[data-theme="light"] { color-scheme: light; }
 body { @apply bg-court font-sans text-chalk antialiased; font-size: 16px; line-height: 1.5; }
 :focus-visible { outline: 2px solid var(--color-leather); outline-offset: 2px; }
+input:focus-visible { outline: none; }
+.input:focus { box-shadow: inset 0 0 0 1px var(--color-leather); }
 .tnum { font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
-@utility btn { @apply inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] px-[18px] text-[15px] font-semibold transition active:scale-[0.98] disabled:opacity-40; }
+@utility btn { @apply inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-[18px] text-[15px] font-semibold transition active:scale-[0.98] disabled:opacity-40; }
 @utility btn-primary { @apply btn bg-leather text-on-accent hover:bg-leather-dark; }
-@utility btn-ghost { @apply btn border border-line text-chalk hover:bg-raised; }
-@utility btn-sm { min-height: 2.25rem; padding-inline: 0.75rem; font-size: 14px; border-radius: 8px; }
-@utility btn-danger { @apply btn border border-st-absent/50 text-st-absent hover:bg-st-absent/10; }
-@utility input { @apply min-h-[46px] w-full rounded-[10px] border border-line bg-court px-3 text-[15px] text-chalk placeholder:text-muted/70 focus:border-leather focus:outline-none; }
-@utility card { @apply rounded-2xl border border-line bg-panel p-4; }
+@utility btn-ghost { @apply btn bg-raised text-chalk hover:bg-line; }
+@utility btn-danger { @apply btn text-st-absent hover:bg-st-absent/10; }
+@utility btn-sm { min-height: 2.5rem; padding-inline: 0.875rem; font-size: 14px; border-radius: 10px; }
+@utility btn-icon { @apply grid h-11 w-11 shrink-0 place-items-center rounded-xl text-muted transition hover:bg-raised hover:text-chalk disabled:pointer-events-none disabled:opacity-35; }
+@utility input { @apply min-h-12 w-full min-w-0 rounded-xl border border-transparent bg-raised px-3.5 text-base text-chalk placeholder:text-muted focus:border-leather focus:outline-none; }
+@utility card { @apply rounded-[20px] bg-panel p-5; }
 @utility label { @apply mb-1.5 block text-sm font-medium text-muted; }
 @utility display { font-family: var(--font-display); @apply font-extrabold; line-height: 0.9; letter-spacing: 0.01em; }
-
-
-/* Faint court-line drawing used behind hero numbers. */
 @utility courtline { fill: none; stroke: var(--color-courtline); stroke-width: 2; }
 
-/* Outlined jersey number printed behind cards. */
-@utility watermark {
-  font-family: var(--font-display); font-weight: 800; line-height: 0.9;
-  color: transparent; -webkit-text-stroke: 1.5px var(--color-courtline); pointer-events: none;
-}
+/* Jerseys fill up once the page-change shot has finished playing. */
+@keyframes jersey-fill { from { transform: translateY(100%); } }
+.jersey-fill { transform-box: view-box; animation: jersey-fill 0.9s cubic-bezier(0.2, 0.75, 0.2, 1) both; }
+:root[data-shot] .jersey-fill { animation-play-state: paused; }
 
-@keyframes arc-draw { from { stroke-dashoffset: var(--len); } }
-@keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } }
+@keyframes sheet-up { from { transform: translateY(100%); } }
 @keyframes sheet-side { from { transform: translateX(40px); opacity: 0; } }
 @keyframes fade-in { from { opacity: 0; } }

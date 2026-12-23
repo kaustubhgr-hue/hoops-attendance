@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from './Icon'
-import { StatusTick } from './ui'
+import { DayRing, StatusTick, TypeKey } from './ui'
 import { STATUSES, STATUS_LABEL } from '../lib/stats'
 import { iso, localToday, parse } from '../lib/dates'
 
@@ -33,16 +33,18 @@ export default function Calendar({ players, sessions, attendance, admin = false,
   const monthCount = sessions.filter((s) => s.date.startsWith(month)).length
 
   return (
-    <div className="grid gap-6 min-[1080px]:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="grid gap-x-12 gap-y-6 min-[1080px]:grid-cols-[minmax(0,1fr)_360px]">
       <section className="min-w-0">
-        <div className="mb-3.5 flex items-center gap-2">
-          <h2 className="display mr-auto text-[34px]">{first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
-          <span className="mr-1.5 text-sm text-muted">{monthCount} session{monthCount === 1 ? '' : 's'}</span>
-          <button className="btn-ghost btn-sm w-10 px-0" aria-label="Previous month" onClick={() => shift(-1)}><Icon name="left" /></button>
-          <button className="btn-ghost btn-sm w-10 px-0" aria-label="Next month" onClick={() => shift(1)}><Icon name="right" /></button>
+        <div className="mb-4 flex items-center">
+          <div className="mr-auto">
+            <h2 className="text-xl font-semibold tracking-[-0.015em]">{first.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
+            <p className="text-[15px] text-muted">{monthCount} session{monthCount === 1 ? '' : 's'}</p>
+          </div>
+          <button className="btn-icon" aria-label="Previous month" onClick={() => shift(-1)}><Icon name="left" /></button>
+          <button className="btn-icon -mr-2" aria-label="Next month" onClick={() => shift(1)}><Icon name="right" /></button>
         </div>
-        <div className="grid grid-cols-7 gap-1">
-          {WEEKDAYS.map((d) => <div key={d} className="pb-1 text-center text-xs font-semibold text-muted">{d}</div>)}
+        <div className="grid grid-cols-7 gap-y-1 lg:gap-y-3">
+          {WEEKDAYS.map((d) => <div key={d} className="pb-1 text-center text-xs font-medium text-muted">{d}</div>)}
           {cells.map((d, i) => {
             if (!d) return <span key={'x' + i} />
             const list = byDate.get(d) ?? []
@@ -50,25 +52,16 @@ export default function Calendar({ players, sessions, attendance, admin = false,
             return (
               <button key={d} onClick={() => setPicked(d)} aria-pressed={on}
                 aria-label={`${parse(d).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}, ${list.length ? list.map((s) => s.type).join(' and ') : 'no session'}`}
-                className={`flex aspect-square min-h-11 flex-col justify-between rounded-[10px] border p-1.5 text-left sm:aspect-[5/4] sm:p-2 ${
-                  on ? 'border-chalk bg-raised' : list.length ? 'border-transparent bg-panel hover:border-line' : 'border-transparent hover:border-line'}`}>
-                <span className={`tnum text-sm font-semibold ${d === today ? 'text-leather' : list.length ? 'text-chalk' : 'text-muted'}`}>{Number(d.slice(8))}</span>
-                <span className="grid gap-[3px]">
-                  {list.map((s) => (
-                    <span key={s.id} className="relative block h-1.5 overflow-hidden rounded-full bg-line">
-                      <span className={`absolute inset-y-0 left-0 rounded-full ${s.type === 'match' ? 'bg-leather' : 'bg-chalk'}`} style={{ width: `${(turnout(s) ?? 0) * 100}%` }} />
-                    </span>
-                  ))}
+                className="grid min-h-[52px] place-items-center rounded-xl lg:min-h-16">
+                <span className={`rounded-full transition-shadow ${on ? 'ring-2 ring-chalk ring-offset-[3px] ring-offset-court' : ''}`}>
+                  <DayRing day={Number(d.slice(8))} selected={on} today={d === today}
+                    sessions={list.map((s) => ({ type: s.type, pct: (turnout(s) ?? 0) * 100 }))} />
                 </span>
               </button>
             )
           })}
         </div>
-        <div className="mt-3 flex flex-wrap gap-x-[18px] gap-y-1.5 text-[13px] text-muted">
-          <span className="flex items-center gap-[7px]"><i className="inline-block h-3 w-3 rounded-[3px] bg-chalk" />Practice</span>
-          <span className="flex items-center gap-[7px]"><i className="inline-block h-3 w-3 rounded-[3px] bg-leather" />Match</span>
-          <span>Bar length is turnout</span>
-        </div>
+        <div className="mt-4"><TypeKey><span>The ring is turnout.</span></TypeKey></div>
       </section>
 
       <DayPanel date={picked} sessions={byDate.get(picked) ?? []} players={players} attendance={attendance} admin={admin} highlightId={highlightId} />
@@ -80,8 +73,8 @@ function DayPanel({ date, sessions, players, attendance, admin, highlightId }) {
   const name = (id) => players.find((p) => p.id === id)?.name ?? 'Removed player'
   const future = date > localToday()
   return (
-    <section className="min-w-0 self-start rounded-2xl border border-line p-[18px]" aria-live="polite">
-      <h3 className="text-lg font-semibold">{parse(date).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
+    <section className="card min-w-0 self-start" aria-live="polite">
+      <h3 className="text-lg font-semibold tracking-[-0.01em]">{parse(date).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
       {!sessions.length && <p className="mt-1.5 text-muted">{future ? 'Nothing marked yet.' : 'No session this day.'}</p>}
       {sessions.map((s) => {
         const marks = attendance.filter((a) => a.session_id === s.id)
@@ -91,7 +84,7 @@ function DayPanel({ date, sessions, players, attendance, admin, highlightId }) {
         return (
           <div key={s.id} className="mt-3.5 border-t border-line pt-3.5">
             <div className="flex items-center gap-2.5">
-              <b className={`font-semibold capitalize ${s.type === 'match' ? 'text-leather' : ''}`}>{s.type}</b>
+              <i className={`h-2.5 w-2.5 rounded-full ${s.type === 'match' ? 'bg-leather' : 'bg-jersey'}`} /><b className="font-semibold capitalize">{s.type}</b>
               <span className="text-muted">{came} of {counted.length} came</span>
               {admin && <Link className="btn-ghost btn-sm ml-auto" to={`/admin/mark?date=${s.date}&type=${s.type}`}>Edit</Link>}
             </div>
@@ -99,10 +92,10 @@ function DayPanel({ date, sessions, players, attendance, admin, highlightId }) {
             <dl>
               {groups.filter(([, ids]) => ids.length).map(([st, ids]) => (
                 <div key={st} className="mt-3.5">
-                  <dt className="flex items-end gap-2 text-[13px] font-semibold text-muted"><span className="flex h-3.5"><StatusTick status={st} /></span>{STATUS_LABEL[st]} <span className="tnum">{ids.length}</span></dt>
+                  <dt className="flex items-center gap-2 text-sm font-medium text-muted"><StatusTick status={st} className="h-3.5 items-center" />{STATUS_LABEL[st]} <span className="tnum">{ids.length}</span></dt>
                   <dd className="mt-1.5 flex flex-wrap gap-1.5">
                     {ids.map((id) => (
-                      <span key={id} className={`rounded-lg border px-2.5 py-0.5 text-sm ${id === highlightId ? 'border-chalk font-bold' : 'border-line'}`}>{name(id)}</span>
+                      <span key={id} className={`rounded-lg px-2.5 py-1 text-sm font-medium ${id === highlightId ? 'bg-chalk text-court' : 'bg-raised'}`}>{name(id)}</span>
                     ))}
                   </dd>
                 </div>
